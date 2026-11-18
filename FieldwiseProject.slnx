@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="FieldwiseApp.Tests/FieldwiseApp.Tests.csproj" />
+  <Project Path="FieldwiseApp/FieldwiseApp.csproj" />
+</Solution>
