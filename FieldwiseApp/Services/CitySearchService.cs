@@ -1,0 +1,53 @@
+using System.Text.Json;
+using FieldwiseApp.Models;
+
+namespace FieldwiseApp.Services;
+
+
+public class CitySearchService(HttpClient httpClient)
+{
+    private readonly HttpClient _httpClient = httpClient;
+
+    public async Task<List<City>> GetCitySuggestionsAsync(string query)
+        {
+            
+            // API URL FOR GETTING NAME, COUNTRY, STATEO OR REGION, LAT AND LONG FOR FIRST 5 SUGGESTIONS
+            string urlForRecommendations =
+            $"https://geocoding-api.open-meteo.com/v1/search?name={Uri.EscapeDataString(query)}&count=5&language=en&format=json";
+            
+            // RESPONSE AS JSON-STRING
+            string jsonString = await _httpClient.GetStringAsync(urlForRecommendations);
+
+            // INSTANTIATE JSON-DOCUMENT FROM JSON-STRING
+            JsonDocument doc = JsonDocument.Parse(jsonString);
+
+            // CHECK IF RESPONSE CONTAINS RESULTS, ELSE RETURN EMPTY ARRAY TO PREVENT CRASH
+            if(!doc.RootElement.TryGetProperty("results", out JsonElement results))
+            {
+                return[];
+            }
+
+            // INSTANTIATE CITY-SUGGESTION FOR THE SEARCH FUNCTION
+            List<City> suggestions = [];
+            foreach (JsonElement result in results.EnumerateArray())
+            {
+
+                // City might not have one
+                string stateOrRegion = "";
+                if (result.TryGetProperty("admin1", out JsonElement admin1) && admin1.ValueKind == JsonValueKind.String)
+                {
+                    stateOrRegion = admin1.GetString() ?? "";
+                }
+
+                suggestions.Add(new City
+                {
+                    Name = result.GetProperty("name").GetString() ?? "Could not fetch city name",
+                    Country = result.GetProperty("country").GetString() ?? "Could not fetch city country",
+                    StateOrRegion = stateOrRegion,
+                    Latitude = result.GetProperty("latitude").GetDouble(),
+                    Longitude = result.GetProperty("longitude").GetDouble()
+                });
+            }
+            return suggestions;
+    }
+}

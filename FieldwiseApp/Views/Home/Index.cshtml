@@ -4,5 +4,37 @@
 
 <div class="text-center">
     <h1 class="display-4">Welcome</h1>
+
+    <div class="search-container">
+    <h1 class="app-title">WeatherBuddy</h1>
+    <p class="app-subtitle" >Where do you want to know the weather for?</p>
+
+    <!-- Form | Takes the string of the city name and submit a HTTP get request-->
+    <form asp-controller="Home" asp-action="Results" method="get" class="search-form">
+
+    <label class="search-label" for="search-input">Enter City</label>
+    <div class="input-group">
+        <input 
+            id="search-input" 
+            type="text" 
+            name="Name" 
+            class="search-input" 
+            autocomplete="off" 
+            placeholder="Enter city (eg. Copenhagen, Tokyo...)" 
+            required /> 
+
+        <input type="hidden" id="lat-input" name="Latitude" />
+        <input type="hidden" id="lng-input" name="Longitude" />
+        <input type="hidden" id="country-input" name="Country" />
+        <input type="hidden" id="state-input" name="StateOrRegion" />
+
+        <button type="submit" class="submit-button"> Search </button>
+        
+        <div id="suggestions" class="suggestions"></div>
+    </div>
+</form>
+
+</div>
+
     <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
 </div>

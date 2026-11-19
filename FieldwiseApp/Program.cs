@@ -2,6 +2,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddHttpClient("CitySearchService");
+builder.Services.AddHttpClient("WeatherDataService");
 
 var app = builder.Build();
 
