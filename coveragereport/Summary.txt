@@ -1,0 +1,39 @@
+Summary
+  Generated on: 20/11/2026 - 16.35.13
+  Coverage date: 20/11/2026 - 16.35.13
+  Parser: Cobertura
+  Assemblies: 1
+  Classes: 17
+  Files: 17
+  Line coverage: 30.6%
+  Covered lines: 53
+  Uncovered lines: 120
+  Coverable lines: 173
+  Total lines: 441
+  Branch coverage: 8% (4 of 50)
+  Covered branches: 4
+  Total branches: 50
+  Method coverage: 28.5% (10 of 35)
+  Full method coverage: 25.7% (9 of 35)
+  Covered methods: 10
+  Fully covered methods: 9
+  Total methods: 35
+
+FieldwiseApp                                         30.6%
+  AspNetCoreGeneratedDocument.Views__ViewStart          0%
+  AspNetCoreGeneratedDocument.Views_Home_Index          0%
+  AspNetCoreGeneratedDocument.Views_Home_Privacy        0%
+  AspNetCoreGeneratedDocument.Views_Shared__Layout      0%
+  AspNetCoreGeneratedDocument.Views_Shared_Error        0%
+  AspNetCoreGeneratedDocument.Views_Sowing_Results      0%
+  FieldwiseApp.Controllers.HomeController               0%
+  FieldwiseApp.Controllers.SowingController             0%
+  FieldwiseApp.Models.City                             80%
+  FieldwiseApp.Models.Crop                              0%
+  FieldwiseApp.Models.Day                             100%
+  FieldwiseApp.Models.ErrorViewModel                    0%
+  FieldwiseApp.Services.ApiResponseParserService       68%
+  FieldwiseApp.Services.CitySearchService               0%
+  FieldwiseApp.Services.StatisticsService               0%
+  FieldwiseApp.Services.WeatherDataService            100%
+  Program                                               0%

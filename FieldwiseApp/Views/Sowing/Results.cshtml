@@ -1,0 +1,10 @@
+@model DateTime
+
+@{
+    ViewData["Title"] = "Sowing Results";
+}
+
+<div class="container py-5">
+    <h1>Estimated sowing date</h1>
+    <p>@Model.ToString("D")</p>
+</div>

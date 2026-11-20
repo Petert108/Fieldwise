@@ -22,4 +22,10 @@
     <ProjectReference Include="..\FieldwiseApp\FieldwiseApp.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Update="TestData\dtu-lyngby-first-50.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
 </Project>

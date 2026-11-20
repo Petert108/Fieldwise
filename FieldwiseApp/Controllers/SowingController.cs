@@ -4,23 +4,26 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace FieldwiseApp.Controllers;
 
-public class SowingController(CitySearchService citySearchService, WeatherDataService weatherDataService, StatisticsService statisticsService) : Controller
+public class SowingController(CitySearchService citySearchService, WeatherDataService weatherDataService) : Controller
 {
     private readonly CitySearchService _citySearchService = citySearchService;
     private readonly WeatherDataService _weatherDataService = weatherDataService;
-    private readonly StatisticsService _statisticsService = statisticsService;
+
 
     [HttpGet]
-    public Task<IActionResult> CitySuggestions([FromQuery] string query)
+    public async Task<IActionResult> CitySuggestions([FromQuery] string query)
     {
-        // TODO: Validate the query, fetch suggestions, and return them as JSON.
-        throw new NotImplementedException();
+        List<City> suggestions = await _citySearchService.GetCitySuggestionsAsync(query);
+        return Json(suggestions);
     }
 
     [HttpPost]
-    public Task<IActionResult> Estimate([FromForm] City city, [FromForm] int cropId, [FromForm] double alpha)
+    public async Task<IActionResult> FetchHistoricalData([FromForm] City city)
     {
-        // TODO: Fetch historical weather and crop data, calculate the estimate, and return the result.
-        throw new NotImplementedException();
+        List<Day> days = await _weatherDataService.FetchCityHistoricalDataAsync(city);
+        Crop crop = new();
+        int alpha = 5;
+        DateTime sowingDate = StatisticsService.CalculateStatistics(days, crop, alpha);
+        return View("Results", sowingDate);
     }
 }

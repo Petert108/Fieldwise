@@ -1,6 +1,12 @@
+using FieldwiseApp.Models;
+
 namespace FieldwiseApp.Services;
 
-public class StatisticsService
+public static class StatisticsService
 {
-    // TODO: Calculate a sowing estimate from historical temperatures and crop parameters.
+    public static DateTime CalculateStatistics(List<Day> days, Crop crop, int alpha)
+    {
+        DateTime today = DateTime.Now;
+        return today;
+    }
 }

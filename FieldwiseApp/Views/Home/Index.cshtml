@@ -1,40 +1,41 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@{
+    ViewData["Title"] = "City Search";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
+<div class="container py-5">
+    <h1>Fieldwise</h1>
+    <p>Search for a city and select a crop</p>
 
-    <div class="search-container">
-    <h1 class="app-title">WeatherBuddy</h1>
-    <p class="app-subtitle" >Where do you want to know the weather for?</p>
+    <form id="city-search-form"
+          method="post"
+          action="@Url.Action("FetchHistoricalData", "Sowing")"
+          data-suggestions-url="@Url.Action("CitySuggestions", "Sowing")"
+          data-number-culture="@System.Globalization.CultureInfo.CurrentCulture.Name">
+        <label for="search-input" class="form-label">City</label>
+        <div class="input-group mb-2">
+            <input id="search-input"
+                   name="query"
+                   type="search"
+                   class="form-control"
+                   placeholder="Start typing a city"
+                   autocomplete="off"
+                   minlength="2"
+                   required />
+            <button id="search-button" type="button" class="btn btn-primary">Search</button>
+        </div>
 
-    <!-- Form | Takes the string of the city name and submit a HTTP get request-->
-    <form asp-controller="Home" asp-action="Results" method="get" class="search-form">
+        <div id="suggestions" class="list-group" role="listbox"></div>
+        <p id="search-message" class="form-text" aria-live="polite"></p>
 
-    <label class="search-label" for="search-input">Enter City</label>
-    <div class="input-group">
-        <input 
-            id="search-input" 
-            type="text" 
-            name="Name" 
-            class="search-input" 
-            autocomplete="off" 
-            placeholder="Enter city (eg. Copenhagen, Tokyo...)" 
-            required /> 
+        <input type="hidden" name="city.Name" id="city-name" />
+        <input type="hidden" name="city.Country" id="city-country" />
+        <input type="hidden" name="city.StateOrRegion" id="city-state" />
+        <input type="hidden" name="city.Latitude" id="city-latitude" />
+        <input type="hidden" name="city.Longitude" id="city-longitude" />
 
-        <input type="hidden" id="lat-input" name="Latitude" />
-        <input type="hidden" id="lng-input" name="Longitude" />
-        <input type="hidden" id="country-input" name="Country" />
-        <input type="hidden" id="state-input" name="StateOrRegion" />
-
-        <button type="submit" class="submit-button"> Search </button>
-        
-        <div id="suggestions" class="suggestions"></div>
-    </div>
-</form>
-
-</div>
-
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+        <label for="crop-id" class="form-label">Crop</label>
+        <select id="crop-id" name="cropId" class="form-select">
+            <option value="" selected>No crops available yet</option>
+        </select>
+    </form>
 </div>

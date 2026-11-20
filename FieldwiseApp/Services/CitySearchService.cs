@@ -10,6 +10,8 @@ public class CitySearchService(HttpClient httpClient)
 
     public async Task<List<City>> GetCitySuggestionsAsync(string query)
         {
+        
+        try{
             
             // API URL FOR GETTING NAME, COUNTRY, STATEO OR REGION, LAT AND LONG FOR FIRST 5 SUGGESTIONS
             string urlForRecommendations =
@@ -49,5 +51,24 @@ public class CitySearchService(HttpClient httpClient)
                 });
             }
             return suggestions;
+        }
+        catch (HttpRequestException ex)
+            {
+                // Handle HTTP request errors
+                Console.WriteLine($"HTTP request error: {ex.Message}");
+                return [];
+            }
+            catch (JsonException ex)
+            {
+                // Handle JSON parsing errors
+                Console.WriteLine($"JSON parsing error: {ex.Message}");
+                return [];
+            }
+            catch (Exception ex)
+            {
+                // Handle other exceptions
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                return [];
+            }
     }
 }
