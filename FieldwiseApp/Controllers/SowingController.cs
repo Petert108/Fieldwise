@@ -22,7 +22,7 @@ public class SowingController(CitySearchService citySearchService, WeatherDataSe
     {
         List<Day> days = await _weatherDataService.FetchCityHistoricalDataAsync(city);
         Crop crop = new();
-        double alpha = 0.05;
+        double alpha = 0.05; // TODO: let the user choose the confidence
         int year = DateTime.Today.Year; // TODO: let the user choose the year in the form
         DateTime sowingDate = StatisticsService.CalculateStatistics(days, crop, alpha, year);
         return View("Results", sowingDate);
