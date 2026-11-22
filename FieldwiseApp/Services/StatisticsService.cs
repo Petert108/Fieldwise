@@ -1,12 +1,106 @@
 using FieldwiseApp.Models;
+using MathNet.Numerics.Distributions;
 
 namespace FieldwiseApp.Services;
 
+/// <summary>
+/// ONE-SIDED HYPOTHESIS TEST FOR THE EARLIEST SAFE SOWING DATE
+///
+/// 1. For every past spring (1 Jan – 30 Jun), find X = the LAST day with TempMin ≤ crop.KillTemp
+///    (the last night cold enough to kill the crop).
+/// 2. Compute x̄ (mean) and s (sample standard deviation) of the n values, and assume X ~ Normal.
+///    The last cold day in a future spring then follows
+///        T = (X_new − x̄) / (s · √(1 + 1/n))  ~  t(n − 1)
+///    (√(1 + 1/n) covers both the year-to-year spread and the uncertainty in x̄).
+///
+/// 3. For a candidate day d:
+///        H0: the last cold day falls on or after d   (not safe to sow yet)
+///        H1: the last cold day falls before d        (safe to sow)
+///        p-value = P(X_new ≥ d)    → upper tail, one-sided
+///        Reject H0 when p ≤ alpha.
+///
+/// 4. The earliest safe sowing date is the first day where H0 is rejected:
+///        d* = x̄ + t(1 − alpha, n − 1) · s · √(1 + 1/n)
+///    Smaller alpha → larger t-value → later, more cautious date.
+/// </summary>
 public static class StatisticsService
 {
-    public static DateTime CalculateStatistics(List<Day> days, Crop crop, int alpha)
+    private const int SpringEndMonth = 6;   // Spring counted 1 Jan – 30 Jun (northern hemisphere)
+    private const int MinColdSeasons = 3;   // The minimum number of years we need the temp to actually drop below killing temp. If we dont
+    // not enough years we dont get a meaningful standard deviation
+
+    /// <param name="days">Historical daily minimum temperatures.</param>
+    /// <param name="crop">Crop whose KillTemp is the killing temperature.</param>
+    /// <param name="alpha">Significance level, e.g. 0.05 = 5 % risk of a killing night after the returned date.</param>
+    /// <param name="year">The year we want to find the earliest sowing date for. Only used to turn the calculated day into a date, has nothing to do with in the statistics.</param>
+    /// <returns>The earliest safe sowing date in the given year.</returns>
+    public static DateTime CalculateStatistics(List<Day> days, Crop crop, double alpha, int year)
     {
-        DateTime today = DateTime.Now;
-        return today;
+        if (crop.KillTemp is not double killTemp) // since KillTemp is a double? so in theory it can be null, thats what we check here
+            throw new ArgumentException($"Crop '{crop.Name}' has no KillTemp, so it has no killing temperature.", nameof(crop));
+        if (alpha is <= 0 or >= 1) 
+            throw new ArgumentOutOfRangeException(nameof(alpha), "Alpha must be between 0 and 1 (e.g. 0.05).");
+
+        // STEP 1: LAST KILLING-TEMPERATURE DAY IN EACH SPRING
+        List<int> lastColdDays = LastColdDayPerSpring(days, killTemp);
+        int n = lastColdDays.Count;
+
+        if (n < MinColdSeasons)
+            throw new InvalidOperationException(
+                $"Only {n} springs reached {killTemp} °C, too few to estimate a safe sowing date.");
+
+        // STEP 2: SAMPLE STATISTICS
+        double mean = lastColdDays.Average();
+        double sd = StandardDeviation(lastColdDays, mean);
+
+        // STEP 4: CRITICAL DAY FOR THE ONE-SIDED (UPPER TAIL) TEST
+        double tCritical = StudentT.InvCDF(0, 1, n - 1, 1 - alpha);
+        double criticalDay = mean + tCritical * sd * Math.Sqrt(1 + 1.0 / n);
+
+        // ROUND UP SO THE RETURNED DAY ITSELF STILL HAS p ≤ alpha
+        return ToDate(year, (int)Math.Ceiling(criticalDay));
+    }
+
+    // ---------- HELPERS ----------
+
+    /// <summary>
+    /// For each year, the day-of-year of the last day in spring with TempMin ≤ killTemp.
+    /// Springs that never reach killTemp are skipped.
+    /// </summary>
+    private static List<int> LastColdDayPerSpring(List<Day> days, double killTemp)
+    {
+        return days
+            .Where(d => d.Date.Month <= SpringEndMonth && d.TempMin <= killTemp)
+            .GroupBy(d => d.Date.Year)
+            .Select(year => DayIndex(year.Max(d => d.Date)))
+            .ToList();
+    }
+
+    /// <summary>Sample standard deviation (divides by n − 1).</summary>
+    private static double StandardDeviation(List<int> values, double mean)
+    {
+        double sumOfSquares = values.Sum(x => (x - mean) * (x - mean));
+        return Math.Sqrt(sumOfSquares / (values.Count - 1));
+    }
+
+    /// <summary>
+    /// Day of year as if every year were a non-leap year (1 Jan = 1, 1 Mar = 60),
+    /// so the same calendar date always gets the same number. 29 Feb is counted as 28 Feb.
+    /// </summary>
+    private static int DayIndex(DateTime date)
+    {
+        bool afterLeapDay = DateTime.IsLeapYear(date.Year) && date.Month > 2;
+        return date.DayOfYear - (afterLeapDay ? 1 : 0);
+    }
+
+    /// <summary>
+    /// Inverse of DayIndex: turns a DayIndex number (counted as if there were no 29 Feb)
+    /// back into the real date in the given year, leap years included.
+    /// </summary>
+    private static DateTime ToDate(int year, int dayIndex)
+    {
+        DateTime date = new DateTime(year, 1, 1).AddDays(dayIndex - 1);
+        bool pastLeapDay = DateTime.IsLeapYear(year) && dayIndex > 59;
+        return pastLeapDay ? date.AddDays(1) : date;
     }
 }
