@@ -298,12 +298,12 @@ var assemblies = [
       { "name": "AspNetCoreGeneratedDocument.Views_Sowing_Results", "rp": "FieldwiseApp_Views_Sowing_Results.html", "cl": 0, "ucl": 2, "cal": 2, "tl": 10, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "FieldwiseApp.Controllers.HomeController", "rp": "FieldwiseApp_HomeController.html", "cl": 0, "ucl": 9, "cal": 9, "tl": 24, "cb": 0, "tb": 4, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "FieldwiseApp.Controllers.SowingController", "rp": "FieldwiseApp_SowingController.html", "cl": 0, "ucl": 14, "cal": 14, "tl": 29, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "FieldwiseApp.Models.City", "rp": "FieldwiseApp_City.html", "cl": 4, "ucl": 1, "cal": 5, "tl": 10, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "FieldwiseApp.Models.City", "rp": "FieldwiseApp_City.html", "cl": 5, "ucl": 0, "cal": 5, "tl": 10, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "FieldwiseApp.Models.Crop", "rp": "FieldwiseApp_Crop.html", "cl": 0, "ucl": 5, "cal": 5, "tl": 11, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "FieldwiseApp.Models.Day", "rp": "FieldwiseApp_Day.html", "cl": 2, "ucl": 0, "cal": 2, "tl": 7, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "FieldwiseApp.Models.ErrorViewModel", "rp": "FieldwiseApp_ErrorViewModel.html", "cl": 0, "ucl": 2, "cal": 2, "tl": 8, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "FieldwiseApp.Services.ApiResponseParserService", "rp": "FieldwiseApp_ApiResponseParserService.html", "cl": 17, "ucl": 8, "cal": 25, "tl": 44, "cb": 2, "tb": 2, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "FieldwiseApp.Services.CitySearchService", "rp": "FieldwiseApp_CitySearchService.html", "cl": 0, "ucl": 42, "cal": 42, "tl": 74, "cb": 0, "tb": 14, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "FieldwiseApp.Services.ApiResponseParserService", "rp": "FieldwiseApp_ApiResponseParserService.html", "cl": 25, "ucl": 0, "cal": 25, "tl": 44, "cb": 2, "tb": 2, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "FieldwiseApp.Services.CitySearchService", "rp": "FieldwiseApp_CitySearchService.html", "cl": 42, "ucl": 0, "cal": 42, "tl": 74, "cb": 10, "tb": 14, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "FieldwiseApp.Services.StatisticsService", "rp": "FieldwiseApp_StatisticsService.html", "cl": 0, "ucl": 4, "cal": 4, "tl": 12, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "FieldwiseApp.Services.WeatherDataService", "rp": "FieldwiseApp_WeatherDataService.html", "cl": 30, "ucl": 0, "cal": 30, "tl": 54, "cb": 2, "tb": 2, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "Program", "rp": "FieldwiseApp_Program.html", "cl": 0, "ucl": 19, "cal": 19, "tl": 33, "cb": 0, "tb": 2, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
@@ -322,12 +322,6 @@ var riskHotspotMetrics = [
 var riskHotspots = [
   {
     "assembly": "FieldwiseApp", "class": "AspNetCoreGeneratedDocument.Views_Shared__Layout", "reportPath": "FieldwiseApp_Views_Shared__Layout.html", "methodName": "\u003CExecuteAsync()", "methodShortName": "\u003CExecuteAsync()", "fileIndex": 0, "line": 36,
-    "metrics": [
-      { "value": 210, "exceeded": true },
-      { "value": 14, "exceeded": false },
-    ]},
-  {
-    "assembly": "FieldwiseApp", "class": "FieldwiseApp.Services.CitySearchService", "reportPath": "FieldwiseApp_CitySearchService.html", "methodName": "GetCitySuggestionsAsync()", "methodShortName": "GetCitySuggestionsAsync()", "fileIndex": 0, "line": 12,
     "metrics": [
       { "value": 210, "exceeded": true },
       { "value": 14, "exceeded": false },

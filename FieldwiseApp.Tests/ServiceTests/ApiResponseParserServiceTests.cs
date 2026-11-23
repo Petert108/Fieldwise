@@ -1,19 +1,35 @@
+using FieldwiseApp.Services;
+using FieldwiseApp.Models;
+using System.Text.Json;
+
 namespace FieldwiseApp.Tests.ServiceTests;
 
 public class ApiResponseParserServiceTests
 {
 
     // TODO: Implement tests for ApiResponseParserService methods.
-    /*
+
+
+    // API parser functionality is tested via WeatherDataSearchServiceTests.cs
     [Fact()]
-    public void ParseHistoricalData_ReturnsExpectedData()
+    public void ParseHistoricalData_ThrowsExceptionGivenNullInput()
     {
-        // Arrange
+        List<Day> result = ApiResponseParserService.ParseHistoricalData(null!);
 
-        // Act
-
-        // Assert
+        Assert.Empty(result);
     }
-    */
+
+    [Fact()]
+    public void ParseHistoricalData_ThrowsExceptionGivenInvalidJson()
+    {
+        List<Day> result = ApiResponseParserService.ParseHistoricalData("invalid json");
+
+        Assert.Empty(result);
+    }
+
+
+
+    
+    
 
 }

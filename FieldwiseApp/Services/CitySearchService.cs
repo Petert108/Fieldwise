@@ -26,7 +26,7 @@ public class CitySearchService(HttpClient httpClient)
             // CHECK IF RESPONSE CONTAINS RESULTS, ELSE RETURN EMPTY ARRAY TO PREVENT CRASH
             if(!doc.RootElement.TryGetProperty("results", out JsonElement results))
             {
-                return[];
+                throw new JsonException("No results found in the API response.");
             }
 
             // INSTANTIATE CITY-SUGGESTION FOR THE SEARCH FUNCTION
