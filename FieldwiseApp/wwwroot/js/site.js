@@ -64,9 +64,10 @@ if (form) {
                     cityName.value = city.name;
                     cityCountry.value = city.country;
                     cityState.value = city.stateOrRegion ?? "";
-                    const numberOptions = { useGrouping: false, maximumFractionDigits: 10 };
-                    cityLatitude.value = city.latitude.toLocaleString(form.dataset.numberCulture, numberOptions);
-                    cityLongitude.value = city.longitude.toLocaleString(form.dataset.numberCulture, numberOptions);
+                    // String() always uses a dot as decimal separator (55.78), which is what
+                    // [FromQuery] in the controller expects, whatever language the server runs in.
+                    cityLatitude.value = String(city.latitude);
+                    cityLongitude.value = String(city.longitude);
 
                     form.requestSubmit();
                 });

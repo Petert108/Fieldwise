@@ -4,7 +4,11 @@ using MathNet.Numerics.Distributions;
 namespace FieldwiseApp.Services;
 
 /// <summary>
-/// ONE-SIDED HYPOTHESIS TEST FOR THE EARLIEST SAFE SOWING DATE
+/// Calculates the earliest safe sowing date for a crop: the day after which, with a chosen confidence (1 − alpha),
+/// there will be no more nights cold enough to kill it. Uses a one-sided t-test on a city's historical spring temperatures.
+/// </summary>
+/// <remarks>
+/// HOW THE ONE-SIDED TEST WORKS
 ///
 /// 1. For every past spring (1 Jan – 30 Jun), find X = the LAST day with TempMin ≤ crop.KillTemp
 ///    (the last night cold enough to kill the crop).
@@ -22,7 +26,7 @@ namespace FieldwiseApp.Services;
 /// 4. The earliest safe sowing date is the first day where H0 is rejected:
 ///        d* = x̄ + t(1 − alpha, n − 1) · s · √(1 + 1/n)
 ///    Smaller alpha → larger t-value → later, more cautious date.
-/// </summary>
+/// </remarks>
 public static class StatisticsService
 {
     private const int SpringEndMonth = 6;   // Spring counted 1 Jan – 30 Jun (northern hemisphere)
@@ -45,7 +49,9 @@ public static class StatisticsService
         List<int> lastColdDays = LastColdDayPerSpring(days, killTemp);
         int n = lastColdDays.Count;
 
-        if (n < MinColdSeasons)
+        if (n < MinColdSeasons) 
+        // in theory this should never happen since we have a check in SowingController
+        // but fine to have as a backup
             throw new InvalidOperationException(
                 $"Only {n} springs reached {killTemp} °C, too few to estimate a safe sowing date.");
 
@@ -59,6 +65,32 @@ public static class StatisticsService
 
         // ROUND UP SO THE RETURNED DAY ITSELF STILL HAS p ≤ alpha
         return ToDate(year, (int)Math.Ceiling(criticalDay));
+    }
+
+    /// <summary>
+    /// True if enough springs reach the crop's kill temperature to run the test (at least MinColdSeasons).
+    /// The controller asks this BEFORE calling CalculateStatistics, so a mild city gives a friendly
+    /// message instead of an exception.
+    /// </summary>
+    public static bool HasEnoughColdSprings(List<Day> days, Crop crop)
+    {
+        if (crop.KillTemp is not double killTemp)
+            return false;
+
+        List<int> lastColdDays = LastColdDayPerSpring(days, killTemp);
+        return lastColdDays.Count >= MinColdSeasons;
+    }
+
+    /// <summary>
+    /// The spring we're sowing for: this year until 30 June, otherwise next year.
+    /// Takes today's date as a parameter (instead of reading DateTime.Today inside),
+    /// so tests can pass in any date and know the answer.
+    /// </summary>
+    public static int NextSpringYear(DateTime today)
+    {
+        if (today.Month <= SpringEndMonth)
+            return today.Year;
+        return today.Year + 1;
     }
 
     // ---------- HELPERS ----------
@@ -85,7 +117,8 @@ public static class StatisticsService
 
     /// <summary>
     /// Day of year as if every year were a non-leap year (1 Jan = 1, 1 Mar = 60),
-    /// so the same calendar date always gets the same number. 29 Feb is counted as 28 Feb.
+    /// so the same calendar date always gets the same number. 29 Feb gets the same number as 1 Mar (60).
+    /// If anything, this makes the sowing date a day later, never earlier, which is the safe direction.
     /// </summary>
     private static int DayIndex(DateTime date)
     {

@@ -3,7 +3,11 @@ using FieldwiseApp.Models;
 
 namespace FieldwiseApp.Services;
 
-
+/// <summary>
+/// Turns what the user types in the city search box into up to 5 matching cities
+/// (name, country, region and coordinates) using the Open-Meteo geocoding API.
+/// The chosen city's coordinates are what we later fetch weather history for.
+/// </summary>
 public class CitySearchService(HttpClient httpClient)
 {
     private readonly HttpClient _httpClient = httpClient;

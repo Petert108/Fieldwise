@@ -3,6 +3,10 @@ using FieldwiseApp.Models;
 
 namespace FieldwiseApp.Services;
 
+/// <summary>
+/// Fetches a city's historical daily minimum temperatures (1945 onwards) from the Open-Meteo archive API
+/// and returns them as a list of Days. This is the raw data the StatisticsService runs its test on.
+/// </summary>
 public class WeatherDataService(HttpClient httpClient){
     private readonly HttpClient _httpClient = httpClient;
 

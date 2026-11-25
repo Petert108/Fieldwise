@@ -1,3 +1,4 @@
+@model IReadOnlyList<FieldwiseApp.Models.Crop>
 @{
     ViewData["Title"] = "City Search";
 }
@@ -7,10 +8,9 @@
     <p>Search for a city and select a crop</p>
 
     <form id="city-search-form"
-          method="post"
+          method="get"
           action="@Url.Action("FetchHistoricalData", "Sowing")"
-          data-suggestions-url="@Url.Action("CitySuggestions", "Sowing")"
-          data-number-culture="@System.Globalization.CultureInfo.CurrentCulture.Name">
+          data-suggestions-url="@Url.Action("CitySuggestions", "Sowing")">
         <label for="search-input" class="form-label">City</label>
         <div class="input-group mb-2">
             <input id="search-input"
@@ -24,6 +24,12 @@
             <button id="search-button" type="button" class="btn btn-primary">Search</button>
         </div>
 
+        @* Set by SowingController when a search can't be calculated. TempData only lives for one request. *@
+        @if (TempData["SearchError"] is string searchError)
+        {
+            <p class="text-danger">@searchError</p>
+        }
+
         <div id="suggestions" class="list-group" role="listbox"></div>
         <p id="search-message" class="form-text" aria-live="polite"></p>
 
@@ -35,7 +41,10 @@
 
         <label for="crop-id" class="form-label">Crop</label>
         <select id="crop-id" name="cropId" class="form-select">
-            <option value="" selected>No crops available yet</option>
+            @foreach (var crop in Model)
+            {
+                <option value="@crop.Id">@crop.Name</option>
+            }
         </select>
     </form>
 </div>

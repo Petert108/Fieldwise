@@ -1,0 +1,30 @@
+[
+  {
+    "Id": 1,
+    "Name": "Potatoes",
+    "MinGerminationSoilTempC": 7,
+    "SowingSoilTempC": 8,
+    "KillTemp": -2
+  },
+  {
+    "Id": 2,
+    "Name": "Tomatoes",
+    "MinGerminationSoilTempC": 10,
+    "SowingSoilTempC": 15,
+    "KillTemp": 0
+  },
+  {
+    "Id": 3,
+    "Name": "Spring wheat",
+    "MinGerminationSoilTempC": 4,
+    "SowingSoilTempC": 6,
+    "KillTemp": -4
+  },
+  {
+    "Id": 4,
+    "Name": "Sweet corn",
+    "MinGerminationSoilTempC": 10,
+    "SowingSoilTempC": 12,
+    "KillTemp": -1
+  }
+]
