@@ -1,25 +1,25 @@
 Summary
-  Generated on: 20/11/2026 - 16.35.13
-  Coverage date: 20/11/2026 - 16.35.13
+  Generated on: 25/11/2026 - 23.43.51
+  Coverage date: 25/11/2026 - 23.43.51
   Parser: Cobertura
   Assemblies: 1
-  Classes: 17
-  Files: 17
-  Line coverage: 30.6%
-  Covered lines: 53
-  Uncovered lines: 120
-  Coverable lines: 173
-  Total lines: 441
-  Branch coverage: 8% (4 of 50)
-  Covered branches: 4
-  Total branches: 50
-  Method coverage: 28.5% (10 of 35)
-  Full method coverage: 25.7% (9 of 35)
-  Covered methods: 10
-  Fully covered methods: 9
-  Total methods: 35
+  Classes: 19
+  Files: 19
+  Line coverage: 46.9%
+  Covered lines: 162
+  Uncovered lines: 183
+  Coverable lines: 345
+  Total lines: 910
+  Branch coverage: 36.3% (40 of 110)
+  Covered branches: 40
+  Total branches: 110
+  Method coverage: 45.1% (28 of 62)
+  Full method coverage: 43.5% (27 of 62)
+  Covered methods: 28
+  Fully covered methods: 27
+  Total methods: 62
 
-FieldwiseApp                                         30.6%
+FieldwiseApp                                         46.9%
   AspNetCoreGeneratedDocument.Views__ViewStart          0%
   AspNetCoreGeneratedDocument.Views_Home_Index          0%
   AspNetCoreGeneratedDocument.Views_Home_Privacy        0%
@@ -28,12 +28,14 @@ FieldwiseApp                                         30.6%
   AspNetCoreGeneratedDocument.Views_Sowing_Results      0%
   FieldwiseApp.Controllers.HomeController               0%
   FieldwiseApp.Controllers.SowingController             0%
-  FieldwiseApp.Models.City                             80%
-  FieldwiseApp.Models.Crop                              0%
+  FieldwiseApp.Models.City                            100%
+  FieldwiseApp.Models.Crop                            100%
   FieldwiseApp.Models.Day                             100%
   FieldwiseApp.Models.ErrorViewModel                    0%
-  FieldwiseApp.Services.ApiResponseParserService       68%
-  FieldwiseApp.Services.CitySearchService               0%
-  FieldwiseApp.Services.StatisticsService               0%
+  FieldwiseApp.Models.SowingResult                      0%
+  FieldwiseApp.Services.ApiResponseParserService      100%
+  FieldwiseApp.Services.CitySearchService             100%
+  FieldwiseApp.Services.CropService                   100%
+  FieldwiseApp.Services.StatisticsService            88.4%
   FieldwiseApp.Services.WeatherDataService            100%
   Program                                               0%
