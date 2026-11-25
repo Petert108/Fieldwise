@@ -13,13 +13,13 @@ namespace FieldwiseApp.Services;
 /// 1. For every past spring (1 Jan – 30 Jun), find X = the LAST day with TempMin ≤ crop.KillTemp
 ///    (the last night cold enough to kill the crop).
 /// 2. Compute x̄ (mean) and s (sample standard deviation) of the n values, and assume X ~ Normal.
-///    The last cold day in a future spring then follows
+///    The last kill night in a future spring then follows
 ///        T = (X_new − x̄) / (s · √(1 + 1/n))  ~  t(n − 1)
 ///    (√(1 + 1/n) covers both the year-to-year spread and the uncertainty in x̄).
 ///
 /// 3. For a candidate day d:
-///        H0: the last cold day falls on or after d   (not safe to sow yet)
-///        H1: the last cold day falls before d        (safe to sow)
+///        H0: the last kill night falls on or after d   (not safe to sow yet)
+///        H1: the last kill night falls before d        (safe to sow)
 ///        p-value = P(X_new ≥ d)    → upper tail, one-sided
 ///        Reject H0 when p ≤ alpha.
 ///
@@ -46,8 +46,8 @@ public static class StatisticsService
             throw new ArgumentOutOfRangeException(nameof(alpha), "Alpha must be between 0 and 1 (e.g. 0.05).");
 
         // STEP 1: LAST KILLING-TEMPERATURE DAY IN EACH SPRING
-        List<int> lastColdDays = LastColdDayPerSpring(days, killTemp);
-        int n = lastColdDays.Count;
+        List<int> lastKillNightPerSpring = LastKillNightPerSpring(days, killTemp);
+        int n = lastKillNightPerSpring.Count;
 
         if (n < MinColdSeasons) 
         // in theory this should never happen since we have a check in SowingController
@@ -56,8 +56,8 @@ public static class StatisticsService
                 $"Only {n} springs reached {killTemp} °C, too few to estimate a safe sowing date.");
 
         // STEP 2: SAMPLE STATISTICS
-        double mean = lastColdDays.Average();
-        double sd = StandardDeviation(lastColdDays, mean);
+        double mean = lastKillNightPerSpring.Average();
+        double sd = StandardDeviation(lastKillNightPerSpring, mean);
 
         // STEP 4: CRITICAL DAY FOR THE ONE-SIDED (UPPER TAIL) TEST
         double tCritical = StudentT.InvCDF(0, 1, n - 1, 1 - alpha);
@@ -77,8 +77,8 @@ public static class StatisticsService
         if (crop.KillTemp is not double killTemp)
             return false;
 
-        List<int> lastColdDays = LastColdDayPerSpring(days, killTemp);
-        return lastColdDays.Count >= MinColdSeasons;
+        List<int> lastKillNightPerSpring = LastKillNightPerSpring(days, killTemp);
+        return lastKillNightPerSpring.Count >= MinColdSeasons;
     }
 
     /// <summary>
@@ -93,13 +93,24 @@ public static class StatisticsService
         return today.Year + 1;
     }
 
+    /// <summary>
+    /// The last kill night (as DayIndex) of every spring that reached the crop's kill temperature.
+    /// Public so the result page can draw the historical last frosts. Empty if the crop has no KillTemp.
+    /// </summary>
+    public static List<int> LastKillNightPerSpring(List<Day> days, Crop crop)
+    {
+        if (crop.KillTemp is not double killTemp)
+            return [];
+        return LastKillNightPerSpring(days, killTemp);
+    }
+
     // ---------- HELPERS ----------
 
     /// <summary>
     /// For each year, the day-of-year of the last day in spring with TempMin ≤ killTemp.
     /// Springs that never reach killTemp are skipped.
     /// </summary>
-    private static List<int> LastColdDayPerSpring(List<Day> days, double killTemp)
+    private static List<int> LastKillNightPerSpring(List<Day> days, double killTemp)
     {
         return days
             .Where(d => d.Date.Month <= SpringEndMonth && d.TempMin <= killTemp)
@@ -120,7 +131,7 @@ public static class StatisticsService
     /// so the same calendar date always gets the same number. 29 Feb gets the same number as 1 Mar (60).
     /// If anything, this makes the sowing date a day later, never earlier, which is the safe direction.
     /// </summary>
-    private static int DayIndex(DateTime date)
+    public static int DayIndex(DateTime date)
     {
         bool afterLeapDay = DateTime.IsLeapYear(date.Year) && date.Month > 2;
         return date.DayOfYear - (afterLeapDay ? 1 : 0);
@@ -130,7 +141,7 @@ public static class StatisticsService
     /// Inverse of DayIndex: turns a DayIndex number (counted as if there were no 29 Feb)
     /// back into the real date in the given year, leap years included.
     /// </summary>
-    private static DateTime ToDate(int year, int dayIndex)
+    public static DateTime ToDate(int year, int dayIndex)
     {
         DateTime date = new DateTime(year, 1, 1).AddDays(dayIndex - 1);
         bool pastLeapDay = DateTime.IsLeapYear(year) && dayIndex > 59;

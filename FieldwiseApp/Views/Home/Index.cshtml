@@ -1,50 +1,105 @@
 @model IReadOnlyList<FieldwiseApp.Models.Crop>
 @{
-    ViewData["Title"] = "City Search";
+    ViewData["Title"] = "Find your sowing date";
 }
 
-<div class="container py-5">
-    <h1>Fieldwise</h1>
-    <p>Search for a city and select a crop</p>
+<p class="eyebrow">Crop timing</p>
+<h1 class="page-title">When is it safe to sow?</h1>
+<p class="page-lead">
+    Pick a location and a crop. Fieldwise looks at decades of spring nights in that place
+    and finds the earliest date after which a killing frost is unlikely.
+</p>
 
-    <form id="city-search-form"
-          method="get"
-          action="@Url.Action("FetchHistoricalData", "Sowing")"
-          data-suggestions-url="@Url.Action("CitySuggestions", "Sowing")">
-        <label for="search-input" class="form-label">City</label>
-        <div class="input-group mb-2">
-            <input id="search-input"
-                   name="query"
-                   type="search"
-                   class="form-control"
-                   placeholder="Start typing a city"
-                   autocomplete="off"
-                   minlength="2"
-                   required />
-            <button id="search-button" type="button" class="btn btn-primary">Search</button>
+<form id="city-search-form"
+      method="get"
+      action="@Url.Action("FetchHistoricalData", "Sowing")"
+      data-suggestions-url="@Url.Action("CitySuggestions", "Sowing")">
+
+    @* ---------- 1. Location ---------- *@
+    <section class="section">
+        <p class="eyebrow muted">Step 1 · Location</p>
+        <h2 class="section-title">Where are you growing?</h2>
+
+        <div class="location-field">
+            <div class="location-input-wrap">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" />
+                </svg>
+                <input id="search-input"
+                       type="search"
+                       placeholder="Start typing a city"
+                       autocomplete="off"
+                       aria-label="City"
+                       aria-controls="suggestions" />
+            </div>
+            <div id="suggestions" class="suggestions" role="listbox"></div>
         </div>
+
+        <p id="selected-city" class="selected-city" hidden>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+            <span id="selected-city-text"></span>
+        </p>
+        <p id="search-message" class="search-message" aria-live="polite"></p>
 
         @* Set by SowingController when a search can't be calculated. TempData only lives for one request. *@
         @if (TempData["SearchError"] is string searchError)
         {
-            <p class="text-danger">@searchError</p>
+            <div class="error-box" role="alert">
+                <span aria-hidden="true">⚠</span>
+                <span>@searchError</span>
+            </div>
         }
 
-        <div id="suggestions" class="list-group" role="listbox"></div>
-        <p id="search-message" class="form-text" aria-live="polite"></p>
-
+        @* Filled in by site.js when a suggestion is clicked, and sent to the controller as the City. *@
         <input type="hidden" name="city.Name" id="city-name" />
         <input type="hidden" name="city.Country" id="city-country" />
         <input type="hidden" name="city.StateOrRegion" id="city-state" />
         <input type="hidden" name="city.Latitude" id="city-latitude" />
         <input type="hidden" name="city.Longitude" id="city-longitude" />
+    </section>
 
-        <label for="crop-id" class="form-label">Crop</label>
-        <select id="crop-id" name="cropId" class="form-select">
-            @foreach (var crop in Model)
+    @* ---------- 2. Crop ---------- *@
+    <section class="section">
+        <p class="eyebrow muted">Step 2 · Your crop</p>
+        <h2 class="section-title">What are you planning?</h2>
+
+        <div class="crop-grid" role="radiogroup" aria-label="Crop">
+            @for (int i = 0; i < Model.Count; i++)
             {
-                <option value="@crop.Id">@crop.Name</option>
+                Crop crop = Model[i];
+
+                // A switch expression: picks a value based on crop.Name. "_" means "anything else".
+                string icon = crop.Name switch
+                {
+                    "Potatoes" => "🥔",
+                    "Tomatoes" => "🍅",
+                    "Spring wheat" => "🌾",
+                    "Sweet corn" => "🌽",
+                    _ => "🌱"
+                };
+
+                <label class="crop-card">
+                    <input type="radio" name="cropId" value="@crop.Id" checked="@(i == 0)" />
+                    <span class="crop-card-body">
+                        <span class="crop-icon" aria-hidden="true">@icon</span>
+                        <span>
+                            <span class="crop-name">@crop.Name</span>
+                            <span class="crop-meta">Killed at @crop.KillTemp °C</span>
+                        </span>
+                    </span>
+                    <span class="crop-check" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                    </span>
+                </label>
             }
-        </select>
-    </form>
-</div>
+        </div>
+    </section>
+
+    <div class="submit-row">
+        <button id="submit-button" type="submit" class="btn-fieldwise" disabled>
+            <span class="spinner" aria-hidden="true"></span>
+            <span id="submit-text">Find sowing date</span>
+        </button>
+        <span id="submit-hint" class="submit-hint">Choose a city first.</span>
+    </div>
+</form>

@@ -25,8 +25,12 @@ public class SowingController(CitySearchService citySearchService, WeatherDataSe
         return Json(suggestions);
     }
 
-    // GET because this only reads data and calculates, nothing is saved. The whole question
-    // (city + crop) is in the URL, so the result page can be reloaded or bookmarked.
+    /// <summary>
+    /// fetches the 
+    /// </summary>
+    /// <param name="city"></param>
+    /// <param name="cropId"></param>
+    /// <returns></returns>
     [HttpGet]
     public async Task<IActionResult> FetchHistoricalData([FromQuery] City city, [FromQuery] int cropId)
     {
@@ -55,6 +59,24 @@ public class SowingController(CitySearchService citySearchService, WeatherDataSe
         double alpha = 0.05; // TODO: let the user choose the confidence
         int year = StatisticsService.NextSpringYear(DateTime.Today); // TODO: let the user choose the year in the form
         DateTime sowingDate = StatisticsService.CalculateStatistics(days, crop, alpha, year);
-        return View("Results", sowingDate);
+
+        // Extra numbers for the result page (the chart and the info cards)
+        List<int> lastKillNightPerSpring = StatisticsService.LastKillNightPerSpring(days, crop);
+        List<int> sorted = lastKillNightPerSpring.Order().ToList();
+        int medianDay = sorted[sorted.Count / 2];
+
+        var result = new SowingResult
+        {
+            City = city,
+            Crop = crop,
+            SowingDate = sowingDate,
+            Alpha = alpha,
+            LastKillNightPerSpring = lastKillNightPerSpring,
+            SpringsOfData = days.Select(day => day.Date.Year).Distinct().Count(),
+            FirstYear = days.Min(day => day.Date.Year),
+            LastYear = days.Max(day => day.Date.Year),
+            TypicalLastFrost = StatisticsService.ToDate(year, medianDay)
+        };
+        return View("Results", result);
     }
 }

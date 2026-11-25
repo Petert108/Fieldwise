@@ -8,20 +8,20 @@ public class StatisticsServiceTests
     private static readonly Crop Bean = new() { Name = "Bean", KillTemp = -2 };
 
     /// <summary>
-    /// 50 synthetic springs (1975–2024). Every night is −5 °C up to the "last cold day", then +8 °C.
-    /// The last cold day varies around 15 April (day 105) so the data has a spread.
+    /// 50 synthetic springs (1975–2024). Every night is −5 °C up to the "last kill night", then +8 °C.
+    /// The last kill night varies around 15 April (day 105) so the data has a spread.
     /// </summary>
     private static List<Day> SyntheticHistory()
     {
         List<Day> days = [];
         for (int year = 1975; year < 2025; year++)
         {
-            int lastColdDay = 105 + ((year % 11) - 5) * 2;   // between 4 Apr and 25 Apr
+            int lastKillNight = 105 + ((year % 11) - 5) * 2;   // between 4 Apr and 25 Apr
             DateTime date = new(year, 1, 1);
             while (date.Month <= 6)
             {
                 int dayIndex = date.DayOfYear - (DateTime.IsLeapYear(year) && date.Month > 2 ? 1 : 0);
-                days.Add(new Day { Date = date, TempMin = dayIndex <= lastColdDay ? -5 : 8 });
+                days.Add(new Day { Date = date, TempMin = dayIndex <= lastKillNight ? -5 : 8 });
                 date = date.AddDays(1);
             }
         }
@@ -29,11 +29,11 @@ public class StatisticsServiceTests
     }
 
     [Fact]
-    public void CalculateStatistics_DateIsAfterAverageLastColdDay()
+    public void CalculateStatistics_DateIsAfterAverageLastKillNight()
     {
         DateTime result = StatisticsService.CalculateStatistics(SyntheticHistory(), Bean, 0.05, 2027);
 
-        // The mean last cold day is around 15 April, so a 5 % test must land after it
+        // The mean last kill night is around 15 April, so a 5 % test must land after it
         Assert.True(result > new DateTime(result.Year, 4, 15));
         Assert.True(result < new DateTime(result.Year, 6, 1));
     }
@@ -54,7 +54,7 @@ public class StatisticsServiceTests
     [Fact]
     public void CalculateStatistics_AlphaHalfGivesTheMean()
     {
-        // With alpha = 0.5 the t-value is 0, so the date is the mean last cold day rounded up
+        // With alpha = 0.5 the t-value is 0, so the date is the mean last kill night rounded up
         double mean = Enumerable.Range(1975, 50).Average(year => 105 + ((year % 11) - 5) * 2.0);  // 105.4
         int expectedDay = (int)Math.Ceiling(mean);                                                 // 106 = 16 April
 
@@ -94,5 +94,35 @@ public class StatisticsServiceTests
     {
         Crop hardy = new() { Name = "Hardy", KillTemp = -30 };
         Assert.Throws<InvalidOperationException>(() => StatisticsService.CalculateStatistics(SyntheticHistory(), hardy, 0.05, 2027));
+    }
+
+    [Theory]
+    [InlineData(2026, 1, 1, 2026)]    // start of the year → this spring
+    [InlineData(2026, 6, 30, 2026)]   // last day of spring → still this spring
+    [InlineData(2026, 7, 1, 2027)]    // first day after spring → next spring
+    [InlineData(2026, 11, 24, 2027)]  // autumn → next spring
+    public void NextSpringYear_SwitchesToNextYearAfter30June(int year, int month, int day, int expected)
+    {
+        DateTime today = new(year, month, day);
+        Assert.Equal(expected, StatisticsService.NextSpringYear(today));
+    }
+
+    [Fact]
+    public void HasEnoughColdSprings_TrueWhenSpringsReachKillTemp()
+    {
+        Assert.True(StatisticsService.HasEnoughColdSprings(SyntheticHistory(), Bean));
+    }
+
+    [Fact]
+    public void HasEnoughColdSprings_FalseWhenKillTempNeverReached()
+    {
+        Crop hardy = new() { Name = "Hardy", KillTemp = -30 };
+        Assert.False(StatisticsService.HasEnoughColdSprings(SyntheticHistory(), hardy));
+    }
+
+    [Fact]
+    public void HasEnoughColdSprings_FalseWhenNoData()
+    {
+        Assert.False(StatisticsService.HasEnoughColdSprings([], Bean));
     }
 }
