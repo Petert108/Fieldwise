@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using FieldwiseApp.Models;
-using FieldwiseApp.Services;
+using FieldwiseApp.Repositories;
 
 namespace FieldwiseApp.Controllers;
 
@@ -9,15 +9,15 @@ namespace FieldwiseApp.Controllers;
 /// Serves the general pages: the start page with the city search and crop dropdown, the privacy page,
 /// and the error page shown when something crashes.
 /// </summary>
-/// <param name="cropService">Provides the list of crops for the dropdown on the start page.</param>
-public class HomeController(CropService cropService) : Controller
+/// <param name="cropRepository">Provides the list of crops for the dropdown on the start page.</param>
+public class HomeController(CropRepository cropRepository) : Controller
 {
-    private readonly CropService _cropService = cropService;
+    private readonly CropRepository _cropRepository = cropRepository;
 
     public IActionResult Index()
     {
         // The crop list is the view's model, so the dropdown can loop over it.
-        return View(_cropService.GetAll());
+        return View(_cropRepository.GetAll());
     }
 
     public IActionResult Privacy()

@@ -10,11 +10,14 @@ namespace FieldwiseApp.Services;
 public class WeatherDataService(HttpClient httpClient){
     private readonly HttpClient _httpClient = httpClient;
 
-    public async Task<List<Day>> FetchCityHistoricalDataAsync(City city)
+    /// <param name="city">The city whose weather history we want.</param>
+    /// <param name="endDate">The last day to fetch. The caller decides this (see StatisticsService.LastFinishedSpringEnd),
+    /// so this class only fetches and doesn't need to know what a spring is.</param>
+    public async Task<List<Day>> FetchCityHistoricalDataAsync(City city, DateTime endDate)
     {
         try
         {
-            var json = await _httpClient.GetStringAsync(UrlBuilder(city));
+            var json = await _httpClient.GetStringAsync(UrlBuilder(city, endDate));
             List<Day> listOfDays = ApiResponseParserService.ParseHistoricalData(json);
             return listOfDays;
         }
@@ -32,7 +35,7 @@ public class WeatherDataService(HttpClient httpClient){
         }
     } 
 
-    private static string UrlBuilder(City suggestion)
+    private static string UrlBuilder(City suggestion, DateTime endDate)
     {
         try
         {
@@ -43,7 +46,8 @@ public class WeatherDataService(HttpClient httpClient){
 
             string lat = suggestion.Latitude.ToString(CultureInfo.InvariantCulture);
             string lon = suggestion.Longitude.ToString(CultureInfo.InvariantCulture);
-            string url = $"https://archive-api.open-meteo.com/v1/archive?latitude={Uri.EscapeDataString(lat)}&longitude={Uri.EscapeDataString(lon)}&daily=temperature_2m_min&start_date=1945-01-01&end_date=2026-06-30&format=json&timezone=auto";
+            string end = endDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture); // the format the API expects
+            string url = $"https://archive-api.open-meteo.com/v1/archive?latitude={Uri.EscapeDataString(lat)}&longitude={Uri.EscapeDataString(lon)}&daily=temperature_2m_min&start_date=1945-01-01&end_date={end}&format=json&timezone=auto";
             return url;
         }
 

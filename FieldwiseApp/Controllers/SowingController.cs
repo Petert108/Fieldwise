@@ -1,4 +1,5 @@
 using FieldwiseApp.Models;
+using FieldwiseApp.Repositories;
 using FieldwiseApp.Services;
 using Microsoft.AspNetCore.Mvc;
 
@@ -10,12 +11,12 @@ namespace FieldwiseApp.Controllers;
 /// </summary>
 /// <param name="citySearchService">Looks up matching cities for the search box.</param>
 /// <param name="weatherDataService">Fetches the chosen city's historical temperatures.</param>
-/// <param name="cropService">Finds the chosen crop (and its kill temperature) by id.</param>
-public class SowingController(CitySearchService citySearchService, WeatherDataService weatherDataService, CropService cropService) : Controller
+/// <param name="cropRepository">Finds the chosen crop (and its kill temperature) by id.</param>
+public class SowingController(CitySearchService citySearchService, WeatherDataService weatherDataService, CropRepository cropRepository) : Controller
 {
     private readonly CitySearchService _citySearchService = citySearchService;
     private readonly WeatherDataService _weatherDataService = weatherDataService;
-    private readonly CropService _cropService = cropService;
+    private readonly CropRepository _cropRepository = cropRepository;
 
 
     [HttpGet]
@@ -26,19 +27,23 @@ public class SowingController(CitySearchService citySearchService, WeatherDataSe
     }
 
     /// <summary>
-    /// fetches the 
+    /// Finds the earliest safe sowing date for the chosen crop in the chosen city: gets the crop,
+    /// fetches the city's weather history, runs the one-sided test and shows the Results page.
+    /// Sends the user back to the front page with a message if the date can't be calculated.
     /// </summary>
-    /// <param name="city"></param>
-    /// <param name="cropId"></param>
-    /// <returns></returns>
+    /// <param name="city">The city picked in the search box (name, country and coordinates).</param>
+    /// <param name="cropId">Id of the crop picked on the front page.</param>
+    /// <returns>The Results page, a redirect to the front page with an error message, or BadRequest for an unknown crop.</returns>
     [HttpGet]
-    public async Task<IActionResult> FetchHistoricalData([FromQuery] City city, [FromQuery] int cropId)
+    public async Task<IActionResult> Results([FromQuery] City city, [FromQuery] int cropId)
     {
-        Crop? crop = _cropService.GetById(cropId);
+        Crop? crop = _cropRepository.GetById(cropId);
         if (crop == null)
             return BadRequest($"Unknown crop id {cropId}.");
 
-        List<Day> days = await _weatherDataService.FetchCityHistoricalDataAsync(city);
+        // Only fetch complete springs (see LastFinishedSpringEnd for why)
+        DateTime endDate = StatisticsService.LastFinishedSpringEnd(DateTime.Today);
+        List<Day> days = await _weatherDataService.FetchCityHistoricalDataAsync(city, endDate);
 
         // An empty list means the weather API failed (e.g. no internet or too many requests),
         // NOT that the city is warm, so it gets its own message.
@@ -75,8 +80,8 @@ public class SowingController(CitySearchService citySearchService, WeatherDataSe
             SpringsOfData = days.Select(day => day.Date.Year).Distinct().Count(),
             FirstYear = days.Min(day => day.Date.Year),
             LastYear = days.Max(day => day.Date.Year),
-            TypicalLastFrost = StatisticsService.ToDate(year, medianDay)
+            MedianLastFrost = StatisticsService.ToDate(year, medianDay)
         };
-        return View("Results", result);
+        return View(result); // finds Views/Sowing/Results.cshtml because the action is called Results
     }
 }

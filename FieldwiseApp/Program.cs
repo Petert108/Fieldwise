@@ -1,3 +1,4 @@
+using FieldwiseApp.Repositories;
 using FieldwiseApp.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -7,9 +8,9 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddHttpClient<CitySearchService>();
 builder.Services.AddHttpClient<WeatherDataService>();
 
-// One shared CropService for the whole app. ContentRootPath is the FieldwiseApp project folder.
+// One shared CropRepository for the whole app. ContentRootPath is the FieldwiseApp project folder.
 string cropsFile = Path.Combine(builder.Environment.ContentRootPath, "Data", "crops.json");
-builder.Services.AddSingleton(new CropService(cropsFile));
+builder.Services.AddSingleton(new CropRepository(cropsFile));
 
 var app = builder.Build();
 

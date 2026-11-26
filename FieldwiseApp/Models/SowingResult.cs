@@ -21,8 +21,8 @@ public class SowingResult
     public required int FirstYear { get; set; }
     public required int LastYear { get; set; }
 
-    /// <summary>The middle value of LastKillNightPerSpring, as a date: the "typical" last kill night.</summary>
-    public required DateTime TypicalLastFrost { get; set; }
+    /// <summary>The middle value of LastKillNightPerSpring, as a date: the median last kill night.</summary>
+    public required DateTime MedianLastFrost { get; set; }
 
     // Calculated from the values above. "=>" makes these read-only properties
     // that are calculated every time they are read (like a getter method in Java).

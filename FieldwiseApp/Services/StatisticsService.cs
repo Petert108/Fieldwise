@@ -94,8 +94,21 @@ public static class StatisticsService
     }
 
     /// <summary>
-    /// The last kill night (as DayIndex) of every spring that reached the crop's kill temperature.
-    /// Public so the result page can draw the historical last frosts. Empty if the crop has no KillTemp.
+    /// The last day of the most recent spring that is completely over, e.g. 30 June 2026 if today is 25 Nov 2026
+    /// or 15 Apr 2027. Weather data is fetched up to this date, so every spring in the test is complete:
+    /// a spring that is still going on might not have had its last kill night yet, which would give a too-early date.
+    /// </summary>
+    public static DateTime LastFinishedSpringEnd(DateTime today)
+    {
+        int year = NextSpringYear(today) - 1;
+        int lastDay = DateTime.DaysInMonth(year, SpringEndMonth); // 30 for June
+        return new DateTime(year, SpringEndMonth, lastDay);
+    }
+
+    /// <summary>
+    /// Safe wrapper for code OUTSIDE this class: the last kill night (as DayIndex) of every spring that reached the crop's kill temperature.
+    /// Checks that crop.KillTemp isn't null (returns an empty list instead of crashing), then calls the private helper below.
+    /// Used by SowingController to give the result page the historical last kill nights for the chart and info cards.
     /// </summary>
     public static List<int> LastKillNightPerSpring(List<Day> days, Crop crop)
     {
@@ -107,8 +120,10 @@ public static class StatisticsService
     // ---------- HELPERS ----------
 
     /// <summary>
-    /// For each year, the day-of-year of the last day in spring with TempMin ≤ killTemp.
-    /// Springs that never reach killTemp are skipped.
+    /// Helper for the statistics INSIDE this class (used by CalculateStatistics and HasEnoughColdSprings).
+    /// For each year, the DayIndex of the last day in spring with TempMin ≤ killTemp. Springs that never reach killTemp are skipped.
+    /// Takes a plain double, so callers must already have checked that the crop's KillTemp isn't null.
+    /// Same name as the public wrapper above (overloading): C# picks this one when the second argument is a double.
     /// </summary>
     private static List<int> LastKillNightPerSpring(List<Day> days, double killTemp)
     {

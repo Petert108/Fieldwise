@@ -107,6 +107,17 @@ public class StatisticsServiceTests
         Assert.Equal(expected, StatisticsService.NextSpringYear(today));
     }
 
+    [Theory]
+    [InlineData(2026, 11, 25, 2026)] // autumn: last spring was this year
+    [InlineData(2027, 4, 15, 2026)]  // spring 2027 is still going on, so use 2026
+    [InlineData(2027, 6, 30, 2026)]  // 30 June itself isn't over yet
+    [InlineData(2027, 7, 1, 2027)]   // from 1 July, spring 2027 is complete
+    public void LastFinishedSpringEnd_IsThe30JuneOfTheLastCompleteSpring(int year, int month, int day, int expectedYear)
+    {
+        DateTime today = new(year, month, day);
+        Assert.Equal(new DateTime(expectedYear, 6, 30), StatisticsService.LastFinishedSpringEnd(today));
+    }
+
     [Fact]
     public void HasEnoughColdSprings_TrueWhenSpringsReachKillTemp()
     {

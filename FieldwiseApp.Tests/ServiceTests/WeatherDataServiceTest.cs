@@ -9,6 +9,9 @@ public class WeatherDataServiceTests
     private readonly HttpClient _client;
     private readonly WeatherDataService weatherDataService;
 
+    // A fixed end date, so the tests always ask for the same data.
+    private static readonly DateTime EndDate = new(2025, 6, 30);
+
     public WeatherDataServiceTests()
     {
         _client = new HttpClient();
@@ -27,7 +30,7 @@ public class WeatherDataServiceTests
         };
 
         // Act
-        List<Day> result = await weatherDataService.FetchCityHistoricalDataAsync(testCity);
+        List<Day> result = await weatherDataService.FetchCityHistoricalDataAsync(testCity, EndDate);
 
         // Assert
         Assert.NotNull(result);
@@ -53,7 +56,7 @@ public class WeatherDataServiceTests
         List<Day> expected = ApiResponseParserService.ParseHistoricalData(expectedJson);
 
         // Act
-        List<Day> result = await weatherDataService.FetchCityHistoricalDataAsync(dtuLyngby);
+        List<Day> result = await weatherDataService.FetchCityHistoricalDataAsync(dtuLyngby, EndDate);
 
         // Assert
         Assert.Equal(50, expected.Count);
@@ -78,7 +81,7 @@ public class WeatherDataServiceTests
     [Fact]
     public async Task FetchCityHistoricalDataAsync_ReturnsEmptyList_WhenCityIsNull()
     {
-        List<Day> result = await weatherDataService.FetchCityHistoricalDataAsync(null!);
+        List<Day> result = await weatherDataService.FetchCityHistoricalDataAsync(null!, EndDate);
 
         Assert.Empty(result);
     }
@@ -94,7 +97,7 @@ public class WeatherDataServiceTests
             Longitude = 12.464358
         };
 
-        List<Day> result = await service.FetchCityHistoricalDataAsync(city);
+        List<Day> result = await service.FetchCityHistoricalDataAsync(city, EndDate);
 
         httpClient.Dispose();
         Assert.Empty(result);

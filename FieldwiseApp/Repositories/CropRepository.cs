@@ -1,18 +1,18 @@
 using System.Text.Json;
 using FieldwiseApp.Models;
 
-namespace FieldwiseApp.Services;
+namespace FieldwiseApp.Repositories;
 
 /// <summary>
-/// Holds the list of crops. The JSON file is read ONCE, when the service is created at startup,
+/// Repository for crops: loads them and hands them out, no logic. The JSON file is read ONCE at startup,
 /// and the crops are then kept in memory for the rest of the app's lifetime.
 /// Registered as a singleton in Program.cs, so the whole app shares this one instance.
 /// </summary>
-public class CropService
+public class CropRepository
 {
     private readonly List<Crop> _crops;
 
-    public CropService(string filePath)
+    public CropRepository(string filePath)
     {
         string json = File.ReadAllText(filePath);
 

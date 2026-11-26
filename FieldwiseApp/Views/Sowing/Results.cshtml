@@ -123,9 +123,9 @@
         <section class="panel frost-panel">
             <span class="frost-icon" aria-hidden="true">❄</span>
             <div>
-                <p class="eyebrow muted">Typical last frost</p>
-                <p class="serif frost-date">@Model.TypicalLastFrost.ToString("d MMMM", english)</p>
-                <p class="small-muted">Median across @Model.LastKillNightPerSpring.Count springs with a night at or below @Model.Crop.KillTemp °C</p>
+                <p class="eyebrow muted">Median last frost</p>
+                <p class="serif frost-date">@Model.MedianLastFrost.ToString("d MMMM", english)</p>
+                <p class="small-muted">In half of the past @Model.LastKillNightPerSpring.Count springs, the last night at or below @Model.Crop.KillTemp °C came before this date.</p>
             </div>
         </section>
 
