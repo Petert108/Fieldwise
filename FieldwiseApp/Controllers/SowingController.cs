@@ -33,7 +33,7 @@ public class SowingController(CitySearchService citySearchService, WeatherDataSe
     /// </summary>
     /// <param name="city">The city picked in the search box (name, country and coordinates).</param>
     /// <param name="cropId">Id of the crop picked on the front page.</param>
-    /// <returns>The Results page, a redirect to the front page with an error message, or BadRequest for an unknown crop.</returns>
+    /// <returns>The Results page. For an unknown crop, a redirect to the front page with an error message, or BadRequest.</returns>
     [HttpGet]
     public async Task<IActionResult> Results([FromQuery] City city, [FromQuery] int cropId)
     {
@@ -63,25 +63,7 @@ public class SowingController(CitySearchService citySearchService, WeatherDataSe
 
         double alpha = 0.05; // TODO: let the user choose the confidence
         int year = StatisticsService.NextSpringYear(DateTime.Today); // TODO: let the user choose the year in the form
-        DateTime sowingDate = StatisticsService.CalculateStatistics(days, crop, alpha, year);
-
-        // Extra numbers for the result page (the chart and the info cards)
-        List<int> lastKillNightPerSpring = StatisticsService.LastKillNightPerSpring(days, crop);
-        List<int> sorted = lastKillNightPerSpring.Order().ToList();
-        int medianDay = sorted[sorted.Count / 2];
-
-        var result = new SowingResult
-        {
-            City = city,
-            Crop = crop,
-            SowingDate = sowingDate,
-            Alpha = alpha,
-            LastKillNightPerSpring = lastKillNightPerSpring,
-            SpringsOfData = days.Select(day => day.Date.Year).Distinct().Count(),
-            FirstYear = days.Min(day => day.Date.Year),
-            LastYear = days.Max(day => day.Date.Year),
-            MedianLastFrost = StatisticsService.ToDate(year, medianDay)
-        };
+        SowingResult result = StatisticsService.CreateSowingResult(days, city, crop, alpha, year);
         return View(result); // finds Views/Sowing/Results.cshtml because the action is called Results
     }
 }

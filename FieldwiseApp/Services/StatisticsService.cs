@@ -31,7 +31,7 @@ public static class StatisticsService
 {
     private const int SpringEndMonth = 6;   // Spring counted 1 Jan – 30 Jun (northern hemisphere)
     private const int MinColdSeasons = 3;   // The minimum number of years we need the temp to actually drop below killing temp. If we dont
-    // not enough years we dont get a meaningful standard deviation
+                                            // have enough years we dont get a meaningful standard deviation
 
     /// <param name="days">Historical daily minimum temperatures.</param>
     /// <param name="crop">Crop whose KillTemp is the killing temperature.</param>
@@ -65,6 +65,34 @@ public static class StatisticsService
 
         // ROUND UP SO THE RETURNED DAY ITSELF STILL HAS p ≤ alpha
         return ToDate(year, (int)Math.Ceiling(criticalDay));
+    }
+
+    /// <summary>
+    /// Runs the test AND collects everything the Results page shows (the history for the chart,
+    /// the median last kill night and how much data we had) into one SowingResult.
+    /// This keeps the calculations here, so the controller only has to coordinate.
+    /// </summary>
+    /// <param name="city">Only passed through, so the page can show the city's name.</param>
+    public static SowingResult CreateSowingResult(List<Day> days, City city, Crop crop, double alpha, int year)
+    {
+        if (crop.KillTemp is not double killTemp)
+            throw new ArgumentException($"Crop '{crop.Name}' has no KillTemp, so it has no killing temperature.", nameof(crop));
+
+        DateTime sowingDate = CalculateStatistics(days, crop, alpha, year);
+        List<int> lastKillNightPerSpring = LastKillNightPerSpring(days, killTemp);
+
+        return new SowingResult
+        {
+            City = city,
+            Crop = crop,
+            SowingDate = sowingDate,
+            Alpha = alpha,
+            LastKillNightPerSpring = lastKillNightPerSpring,
+            SpringsOfData = days.Select(day => day.Date.Year).Distinct().Count(),
+            FirstYear = days.Min(day => day.Date.Year),
+            LastYear = days.Max(day => day.Date.Year),
+            MedianLastFrost = ToDate(year, Median(lastKillNightPerSpring))
+        };
     }
 
     /// <summary>
@@ -105,25 +133,11 @@ public static class StatisticsService
         return new DateTime(year, SpringEndMonth, lastDay);
     }
 
-    /// <summary>
-    /// Safe wrapper for code OUTSIDE this class: the last kill night (as DayIndex) of every spring that reached the crop's kill temperature.
-    /// Checks that crop.KillTemp isn't null (returns an empty list instead of crashing), then calls the private helper below.
-    /// Used by SowingController to give the result page the historical last kill nights for the chart and info cards.
-    /// </summary>
-    public static List<int> LastKillNightPerSpring(List<Day> days, Crop crop)
-    {
-        if (crop.KillTemp is not double killTemp)
-            return [];
-        return LastKillNightPerSpring(days, killTemp);
-    }
-
     // ---------- HELPERS ----------
 
     /// <summary>
-    /// Helper for the statistics INSIDE this class (used by CalculateStatistics and HasEnoughColdSprings).
     /// For each year, the DayIndex of the last day in spring with TempMin ≤ killTemp. Springs that never reach killTemp are skipped.
     /// Takes a plain double, so callers must already have checked that the crop's KillTemp isn't null.
-    /// Same name as the public wrapper above (overloading): C# picks this one when the second argument is a double.
     /// </summary>
     private static List<int> LastKillNightPerSpring(List<Day> days, double killTemp)
     {
@@ -132,6 +146,16 @@ public static class StatisticsService
             .GroupBy(d => d.Date.Year)
             .Select(year => DayIndex(year.Max(d => d.Date)))
             .ToList();
+    }
+
+    /// <summary>
+    /// The middle value when the list is sorted: half the values are below it, half above.
+    /// With an even count it takes the upper of the two middle values (fine for a date shown to the user).
+    /// </summary>
+    private static int Median(List<int> values)
+    {
+        List<int> sorted = values.Order().ToList();
+        return sorted[sorted.Count / 2];
     }
 
     /// <summary>Sample standard deviation (divides by n − 1).</summary>

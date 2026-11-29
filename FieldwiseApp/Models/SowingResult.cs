@@ -2,7 +2,7 @@ namespace FieldwiseApp.Models;
 
 /// <summary>
 /// The result of one sowing calculation: everything the Results page shows. A plain data class
-/// that the controller fills in and passes to the view, so the view doesn't have to calculate anything itself.
+/// that StatisticsService.CreateSowingResult fills in and the controller passes to the view, so the view doesn't have to calculate anything itself.
 /// </summary>
 public class SowingResult
 {

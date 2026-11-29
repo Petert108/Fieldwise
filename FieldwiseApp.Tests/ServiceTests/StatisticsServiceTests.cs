@@ -39,6 +39,41 @@ public class StatisticsServiceTests
     }
 
     [Fact]
+    public void CreateSowingResult_FillsInEverythingThePageNeeds()
+    {
+        List<Day> history = SyntheticHistory();
+        City city = new() { Name = "Test City" };
+
+        SowingResult result = StatisticsService.CreateSowingResult(history, city, Bean, 0.05, 2027);
+
+        // Same date as running the test directly
+        Assert.Equal(StatisticsService.CalculateStatistics(history, Bean, 0.05, 2027), result.SowingDate);
+
+        // SyntheticHistory has 50 springs (1975–2024), and every one of them reaches −2 °C
+        Assert.Equal(50, result.SpringsOfData);
+        Assert.Equal(1975, result.FirstYear);
+        Assert.Equal(2024, result.LastYear);
+        Assert.Equal(50, result.LastKillNightPerSpring.Count);
+
+        // All last kill nights are between 5 and 25 April, so the median must be too
+        Assert.InRange(result.MedianLastFrost, new DateTime(2027, 4, 5), new DateTime(2027, 4, 25));
+
+        // Passed through unchanged
+        Assert.Same(city, result.City);
+        Assert.Same(Bean, result.Crop);
+    }
+
+    [Fact]
+    public void CreateSowingResult_ThrowsWhenCropHasNoKillTemp()
+    {
+        Crop noKillTemp = new() { Name = "Mystery", KillTemp = null };
+        City city = new() { Name = "Test City" };
+
+        Assert.Throws<ArgumentException>(() =>
+            StatisticsService.CreateSowingResult(SyntheticHistory(), city, noKillTemp, 0.05, 2027));
+    }
+
+    [Fact]
     public void CalculateStatistics_SmallerAlphaGivesLaterDate()
     {
         List<Day> history = SyntheticHistory();
