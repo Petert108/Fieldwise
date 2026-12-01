@@ -6,25 +6,15 @@ using Microsoft.AspNetCore.Mvc;
 namespace FieldwiseApp.Controllers;
 
 /// <summary>
-/// Handles the sowing feature: serves city suggestions to the search box as JSON, and when the form is submitted
-/// fetches the city's weather history, runs the statistics test for the chosen crop and shows the result page.
+/// Handles the sowing feature: when the form is submitted, fetches the city's weather history,
+/// runs the statistics test for the chosen crop and shows the result page.
 /// </summary>
-/// <param name="citySearchService">Looks up matching cities for the search box.</param>
 /// <param name="weatherDataService">Fetches the chosen city's historical temperatures.</param>
 /// <param name="cropRepository">Finds the chosen crop (and its kill temperature) by id.</param>
-public class SowingController(CitySearchService citySearchService, WeatherDataService weatherDataService, CropRepository cropRepository) : Controller
+public class SowingController(WeatherDataService weatherDataService, CropRepository cropRepository) : Controller
 {
-    private readonly CitySearchService _citySearchService = citySearchService;
     private readonly WeatherDataService _weatherDataService = weatherDataService;
     private readonly CropRepository _cropRepository = cropRepository;
-
-
-    [HttpGet]
-    public async Task<IActionResult> CitySuggestions([FromQuery] string query)
-    {
-        List<City> suggestions = await _citySearchService.GetCitySuggestionsAsync(query);
-        return Json(suggestions);
-    }
 
     /// <summary>
     /// Finds the earliest safe sowing date for the chosen crop in the chosen city: gets the crop,
