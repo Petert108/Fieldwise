@@ -126,3 +126,52 @@ if (form) {
         submitButton.disabled = !cityLatitude.value;
     });
 }
+
+// ---------- Risk picker (front page AND results page, see _RiskPicker.cshtml) ----------
+for (const picker of document.querySelectorAll(".risk-picker")) {
+    const select = picker.querySelector(".risk-select");
+    const customField = picker.querySelector(".risk-custom");
+    const input = picker.querySelector(".risk-input");
+
+    // Only the results page form has data-auto-submit: there a new choice recalculates straight away.
+    // On the front page this is null, and "?." below then simply does nothing.
+    const autoSubmitForm = picker.closest("form[data-auto-submit]");
+
+    // Show the number field only while "Custom…" is chosen.
+    function showOrHideCustomField() {
+        customField.hidden = select.value !== "custom";
+    }
+
+    select.addEventListener("change", () => {
+        showOrHideCustomField();
+        if (select.value === "custom") {
+            input.focus();
+            return;
+        }
+        input.value = select.value;
+        // requestSubmit() (unlike submit()) runs the browser's checks first, just like clicking a submit button.
+        autoSubmitForm?.requestSubmit();
+    });
+
+    // "change" fires when the user leaves the field after typing (not on every key press).
+    // Pressing Enter in the field submits the form by itself.
+    input.addEventListener("change", () => autoSubmitForm?.requestSubmit());
+
+    if (autoSubmitForm) {
+        autoSubmitForm.addEventListener("submit", event => {
+            // Enter can trigger both the Enter-submit and "change", so only let the first one through.
+            if (autoSubmitForm.classList.contains("is-updating")) {
+                event.preventDefault();
+                return;
+            }
+            // Fetching the weather again takes a few seconds, so fade the page while we wait.
+            autoSubmitForm.classList.add("is-updating");
+        });
+    }
+
+    // When coming back with the Back button, the browser can restore old form values, so sync everything again.
+    window.addEventListener("pageshow", () => {
+        showOrHideCustomField();
+        autoSubmitForm?.classList.remove("is-updating");
+    });
+}

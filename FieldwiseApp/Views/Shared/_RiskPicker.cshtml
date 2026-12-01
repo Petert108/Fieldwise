@@ -1,0 +1,38 @@
+@using FieldwiseApp.Services
+@model int
+@*
+    The risk picker, used on both the front page and the results page.
+    Model = the risk (in %) that should be selected when the page loads.
+
+    Only the number field has name="risk", so it is the ONLY value the form sends.
+    The dropdown has no name: site.js copies the chosen preset into the number field,
+    and shows the number field when "Custom…" is picked.
+*@
+@{
+    int[] presets = [10, 5, 1];
+    bool isCustom = !presets.Contains(Model);
+}
+
+<div class="risk-picker">
+    <select class="risk-select" aria-label="Risk of frost after the sowing date">
+        @foreach (int preset in presets)
+        {
+            <option value="@preset" selected="@(preset == Model)">@preset % risk (@(100 - preset) % confidence)</option>
+        }
+        <option value="custom" selected="@isCustom">Custom…</option>
+    </select>
+
+    @* hidden only hides the field, it is still sent with the form *@
+    <span class="risk-custom" hidden="@(!isCustom)">
+        <input class="risk-input"
+               type="number"
+               name="risk"
+               value="@Model"
+               min="@StatisticsService.MinRiskPercent"
+               max="@StatisticsService.MaxRiskPercent"
+               step="1"
+               required
+               aria-label="Custom risk in percent" />
+        <span>% risk</span>
+    </span>
+</div>

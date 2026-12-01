@@ -33,6 +33,12 @@ public static class StatisticsService
     private const int MinColdSeasons = 3;   // The minimum number of years we need the temp to actually drop below killing temp. If we dont
                                             // have enough years we dont get a meaningful standard deviation
 
+    // The risk the user may choose, in whole percent (alpha = risk / 100). Used by the form AND by the controller's check.
+    // Above 50 % the date would come before the median last frost; below 1 % we rely too much on the normal assumption's tail.
+    public const int MinRiskPercent = 1;
+    public const int MaxRiskPercent = 20;
+    public const int DefaultRiskPercent = 5;
+
     /// <param name="days">Historical daily minimum temperatures.</param>
     /// <param name="crop">Crop whose KillTemp is the killing temperature.</param>
     /// <param name="alpha">Significance level, e.g. 0.05 = 5 % risk of a killing night after the returned date.</param>

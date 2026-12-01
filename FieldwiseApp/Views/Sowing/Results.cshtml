@@ -55,7 +55,17 @@
     <section class="panel">
         <div class="recommend-top">
             <span class="recommend-label"><span class="recommend-dot"></span> Earliest safe sowing date for @Model.Crop.Name.ToLower()</span>
-            <span class="pill">@F(Model.ConfidencePercent) % confidence</span>
+            @* The same search again, only with another risk. site.js submits it as soon as the risk changes (data-auto-submit).
+               Coordinates use InvariantCulture (a dot), not F(), which would round them to one decimal. *@
+            <form class="risk-form" method="get" asp-controller="Sowing" asp-action="Results" data-auto-submit>
+                <input type="hidden" name="city.Name" value="@Model.City.Name" />
+                <input type="hidden" name="city.Country" value="@Model.City.Country" />
+                <input type="hidden" name="city.StateOrRegion" value="@Model.City.StateOrRegion" />
+                <input type="hidden" name="city.Latitude" value="@Model.City.Latitude.ToString(CultureInfo.InvariantCulture)" />
+                <input type="hidden" name="city.Longitude" value="@Model.City.Longitude.ToString(CultureInfo.InvariantCulture)" />
+                <input type="hidden" name="cropId" value="@Model.Crop.Id" />
+                <partial name="_RiskPicker" model="Model.RiskPercent" />
+            </form>
         </div>
         <h2 class="big-date">@Model.SowingDate.ToString("d MMMM", english)</h2>
         <p class="recommend-text">

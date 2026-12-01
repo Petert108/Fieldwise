@@ -2,6 +2,7 @@ using FieldwiseApp.Models;
 using FieldwiseApp.Repositories;
 using FieldwiseApp.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace FieldwiseApp.Controllers;
 
@@ -23,13 +24,22 @@ public class SowingController(WeatherDataService weatherDataService, CropReposit
     /// </summary>
     /// <param name="city">The city picked in the search box (name, country and coordinates).</param>
     /// <param name="cropId">Id of the crop picked on the front page.</param>
+    /// <param name="risk">Accepted risk of a killing night after the date, in whole percent (5 = alpha 0.05). Defaults to 5 if left out.</param>
     /// <returns>The Results page. For an unknown crop, a redirect to the front page with an error message, or BadRequest.</returns>
     [HttpGet]
-    public async Task<IActionResult> Results([FromQuery] City city, [FromQuery] int cropId)
+    public async Task<IActionResult> Results([FromQuery] City city, [FromQuery] int cropId, [FromQuery] int risk = StatisticsService.DefaultRiskPercent)
     {
         Crop? crop = _cropRepository.GetById(cropId);
         if (crop == null)
             return BadRequest($"Unknown crop id {cropId}.");
+
+        // The form already blocks values outside the range, but anyone can type e.g. ?risk=500 in the address bar.
+        // Checked BEFORE fetching the weather, so a bad request doesn't cost an API call.
+        // ModelState: if the text can't be read as an int (e.g. "3,5" or "abc"), model binding gives up, marks "risk" as
+        // invalid and leaves the default value (5). Without this check the user would silently get 5 %.
+        bool riskUnreadable = ModelState.GetValidationState("risk") == ModelValidationState.Invalid;
+        if (riskUnreadable || risk is < StatisticsService.MinRiskPercent or > StatisticsService.MaxRiskPercent)
+            return BadRequest($"Risk must be a whole number from {StatisticsService.MinRiskPercent} to {StatisticsService.MaxRiskPercent} %.");
 
         // Only fetch complete springs (see LastFinishedSpringEnd for why)
         DateTime endDate = StatisticsService.LastFinishedSpringEnd(DateTime.Today);
@@ -51,7 +61,7 @@ public class SowingController(WeatherDataService weatherDataService, CropReposit
             return RedirectToAction("Index", "Home");
         }
 
-        double alpha = 0.05; // TODO: let the user choose the confidence
+        double alpha = risk / 100.0; // 100.0, not 100: 5 / 100 would be integer division and give 0
         int year = StatisticsService.NextSpringYear(DateTime.Today); // TODO: let the user choose the year in the form
         SowingResult result = StatisticsService.CreateSowingResult(days, city, crop, alpha, year);
         return View(result); // finds Views/Sowing/Results.cshtml because the action is called Results

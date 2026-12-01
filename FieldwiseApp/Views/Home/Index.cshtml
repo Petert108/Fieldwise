@@ -95,6 +95,14 @@
         </div>
     </section>
 
+    @* ---------- 3. Risk ---------- *@
+    <section class="section">
+        <p class="eyebrow muted">Step 3 · Risk</p>
+        <h2 class="section-title">How cautious do you want to be?</h2>
+        <p class="small-muted">The chance of another killing frost after the date we give you. Lower risk means a later date.</p>
+        <partial name="_RiskPicker" model="FieldwiseApp.Services.StatisticsService.DefaultRiskPercent" />
+    </section>
+
     <div class="submit-row">
         <button id="submit-button" type="submit" class="btn-fieldwise" disabled>
             <span class="spinner" aria-hidden="true"></span>

@@ -27,7 +27,8 @@ public class SowingResult
     // Calculated from the values above. "=>" makes these read-only properties
     // that are calculated every time they are read (like a getter method in Java).
     public int SowingDayIndex => Services.StatisticsService.DayIndex(SowingDate);
-    public double ConfidencePercent => (1 - Alpha) * 100;
+    // Alpha as whole percent (0.05 → 5), for the risk picker. Round first: 0.05 * 100 can come out as 4.9999…
+    public int RiskPercent => (int)Math.Round(Alpha * 100);
 
     /// <summary>How many past springs still had a cold night on or after the sowing date.</summary>
     public int SpringsWithFrostAfterSowing => LastKillNightPerSpring.Count(day => day >= SowingDayIndex);
