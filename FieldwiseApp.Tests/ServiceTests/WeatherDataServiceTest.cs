@@ -86,6 +86,19 @@ public class WeatherDataServiceTests
         Assert.Empty(result);
     }
 
+    [Fact]
+    public async Task FetchCityHistoricalDataAsync_ThrowsTooManyRequests_WhenApiAnswers429()
+    {
+        // Unlike the other failures, a 429 must NOT become an empty list: the controller needs to know the reason
+        HttpClient httpClient = new HttpClient(new StatusCodeHttpMessageHandler(System.Net.HttpStatusCode.TooManyRequests));
+        WeatherDataService service = new WeatherDataService(httpClient);
+        City city = new City { Name = "DTU Lyngby", Latitude = 55.782074, Longitude = 12.464358 };
+
+        await Assert.ThrowsAsync<TooManyRequestsException>(() => service.FetchCityHistoricalDataAsync(city, EndDate));
+
+        httpClient.Dispose();
+    }
+
     private async Task AssertReturnsEmptyListWhenExceptionOccursAsync(Exception exception)
     {
         HttpClient httpClient = new HttpClient(new ThrowingHttpMessageHandler(exception));
@@ -111,5 +124,14 @@ public class WeatherDataServiceTests
             HttpRequestMessage request,
             CancellationToken cancellationToken) =>
             Task.FromException<HttpResponseMessage>(exception);
+    }
+
+    // Answers every request with the given status code (e.g. 429), like a real server would.
+    private sealed class StatusCodeHttpMessageHandler(System.Net.HttpStatusCode statusCode) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(statusCode));
     }
 }

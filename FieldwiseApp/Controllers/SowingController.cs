@@ -10,11 +10,12 @@ namespace FieldwiseApp.Controllers;
 /// Handles the sowing feature: when the form is submitted, fetches the city's weather history,
 /// runs the statistics test for the chosen crop and shows the result page.
 /// </summary>
-/// <param name="weatherDataService">Fetches the chosen city's historical temperatures.</param>
+/// <param name="weatherDataService">Fetches the chosen city's historical temperatures. Only the interface is known here:
+/// Program.cs hands us the caching proxy (CachingWeatherDataService) with the real service inside it.</param>
 /// <param name="cropRepository">Finds the chosen crop (and its kill temperature) by id.</param>
-public class SowingController(WeatherDataService weatherDataService, CropRepository cropRepository) : Controller
+public class SowingController(IWeatherDataService weatherDataService, CropRepository cropRepository) : Controller
 {
-    private readonly WeatherDataService _weatherDataService = weatherDataService;
+    private readonly IWeatherDataService _weatherDataService = weatherDataService;
     private readonly CropRepository _cropRepository = cropRepository;
 
     /// <summary>
@@ -43,9 +44,21 @@ public class SowingController(WeatherDataService weatherDataService, CropReposit
 
         // Only fetch complete springs (see LastFinishedSpringEnd for why)
         DateTime endDate = StatisticsService.LastFinishedSpringEnd(DateTime.Today);
-        List<Day> days = await _weatherDataService.FetchCityHistoricalDataAsync(city, endDate);
+        List<Day> days; // declared outside try, so it still exists after the try block
+        try
+        {
+            days = await _weatherDataService.FetchCityHistoricalDataAsync(city, endDate);
+        }
+        catch (TooManyRequestsException)
+        {
+            // Open-Meteo's free plan limits how many requests may run at the same time (its 429 says "Too many concurrent
+            // requests"), and each of our requests is large (80 years of data), so a few at once can be enough.
+            TempData["SearchError"] = "The free weather service we use (Open-Meteo) is getting too many requests right now. " +
+                                      "Please wait a minute and try again.";
+            return RedirectToAction("Index", "Home");
+        }
 
-        // An empty list means the weather API failed (e.g. no internet or too many requests),
+        // An empty list means the weather API failed for another reason (e.g. no internet),
         // NOT that the city is warm, so it gets its own message.
         if (days.Count == 0)
         {

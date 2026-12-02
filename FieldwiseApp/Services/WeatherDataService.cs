@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using FieldwiseApp.Models;
 
 namespace FieldwiseApp.Services;
@@ -7,7 +8,7 @@ namespace FieldwiseApp.Services;
 /// Fetches a city's historical daily minimum temperatures (1945 onwards) from the Open-Meteo archive API
 /// and returns them as a list of Days. This is the raw data the StatisticsService runs its test on.
 /// </summary>
-public class WeatherDataService(HttpClient httpClient){
+public class WeatherDataService(HttpClient httpClient) : IWeatherDataService {
     private readonly HttpClient _httpClient = httpClient;
 
     /// <param name="city">The city whose weather history we want.</param>
@@ -20,6 +21,13 @@ public class WeatherDataService(HttpClient httpClient){
             var json = await _httpClient.GetStringAsync(UrlBuilder(city, endDate));
             List<Day> listOfDays = ApiResponseParserService.ParseHistoricalData(json);
             return listOfDays;
+        }
+        // "when" = an exception filter: this catch only runs if the condition is true, otherwise the next catch is tried.
+        // A 429 is passed on as its own exception, so the controller can tell the user to wait.
+        // (An exception thrown inside a catch block is NOT caught by the other catch blocks below.)
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.TooManyRequests)
+        {
+            throw new TooManyRequestsException("Open-Meteo answered 429 Too Many Requests.", ex);
         }
         catch (HttpRequestException ex)
         {

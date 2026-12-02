@@ -17,6 +17,7 @@ if (form) {
     const suggestionsUrl = form.dataset.suggestionsUrl;
     let debounceTimeout;
     let requestController;
+    let slowRequestTimer;
 
     function clearSuggestions() {
         suggestions.replaceChildren();
@@ -116,13 +117,23 @@ if (form) {
         submitButton.classList.add("is-loading");
         submitButton.disabled = true;
         submitText.textContent = "Analysing past springs…";
+
+        // Open-Meteo sometimes takes over a minute for 80 years of data (we've seen 67 s). If we're still waiting
+        // after 10 seconds, say so, so the user doesn't think the page is stuck. If the answer comes sooner,
+        // the browser moves on to the results page and this timer never runs.
+        slowRequestTimer = setTimeout(() => {
+            submitText.textContent = "Still waiting for Open-Meteo…";
+            submitHint.textContent = "Large requests can take up to a minute.";
+        }, 10000);
     });
 
     // When the user comes back with the browser's Back button, the page can be restored
     // from cache with the button still in its loading state, so reset it.
     window.addEventListener("pageshow", () => {
+        clearTimeout(slowRequestTimer); // an old timer must not change the text on the restored page
         submitButton.classList.remove("is-loading");
         submitText.textContent = "Find sowing date";
+        submitHint.textContent = cityLatitude.value ? "" : "Choose a city first.";
         submitButton.disabled = !cityLatitude.value;
     });
 }

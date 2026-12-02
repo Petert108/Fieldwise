@@ -1,5 +1,6 @@
 using FieldwiseApp.Repositories;
 using FieldwiseApp.Services;
+using Microsoft.Extensions.Caching.Memory;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -7,6 +8,14 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllersWithViews();
 builder.Services.AddHttpClient<CitySearchService>();
 builder.Services.AddHttpClient<WeatherDataService>();
+
+// Weather data: whoever asks for IWeatherDataService gets the caching PROXY, with the real WeatherDataService inside it.
+// Built by hand with a lambda, because the proxy itself needs an IWeatherDataService: letting DI pick automatically
+// would hand it another proxy (going in circles) instead of the real service.
+builder.Services.AddMemoryCache(); // one shared IMemoryCache for the whole app
+builder.Services.AddTransient<IWeatherDataService>(services => new CachingWeatherDataService(
+    services.GetRequiredService<WeatherDataService>(),
+    services.GetRequiredService<IMemoryCache>()));
 
 // One shared CropRepository for the whole app. ContentRootPath is the FieldwiseApp project folder.
 string cropsFile = Path.Combine(builder.Environment.ContentRootPath, "Data", "crops.json");
