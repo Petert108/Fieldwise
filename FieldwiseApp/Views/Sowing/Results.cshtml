@@ -76,7 +76,7 @@
         <div class="chart-block">
             <div class="chart-head">
                 <span>Last night at or below @Model.Crop.KillTemp °C, one dot per spring</span>
-                <span><strong>@Model.SpringsWithFrostAfterSowing of @Model.LastKillNightPerSpring.Count</strong> springs had frost on or after this date</span>
+                <span><strong>@Model.SpringsWithKillNightAfterSowing of @Model.LastKillNightPerSpring.Count</strong> springs had a killing night on or after this date</span>
             </div>
 
             <svg class="chart" viewBox="0 0 @F(chartWidth) @F(chartHeight)" role="img"
@@ -115,8 +115,8 @@
             </svg>
 
             <p class="chart-note">
-                <span class="legend-swatch" style="background: var(--rust)"></span>Frost on or after the sowing date
-                <span class="legend-swatch" style="background: #e7b9a3"></span>Last frost before it
+                <span class="legend-swatch" style="background: var(--rust)"></span>Killing night on or after the sowing date
+                <span class="legend-swatch" style="background: #e7b9a3"></span>Last killing night before it
             </p>
         </div>
     </section>
@@ -133,8 +133,8 @@
         <section class="panel frost-panel">
             <span class="frost-icon" aria-hidden="true">❄</span>
             <div>
-                <p class="eyebrow muted">Median last frost</p>
-                <p class="serif frost-date">@Model.MedianLastFrost.ToString("d MMMM", english)</p>
+                <p class="eyebrow muted">Median last killing night</p>
+                <p class="serif frost-date">@Model.MedianLastKillNight.ToString("d MMMM", english)</p>
                 <p class="small-muted">In half of the past @Model.LastKillNightPerSpring.Count springs, the last night at or below @Model.Crop.KillTemp °C came before this date.</p>
             </div>
         </section>

@@ -22,7 +22,7 @@ public class SowingResult
     public required int LastYear { get; set; }
 
     /// <summary>The middle value of LastKillNightPerSpring, as a date: the median last kill night.</summary>
-    public required DateTime MedianLastFrost { get; set; }
+    public required DateTime MedianLastKillNight { get; set; }
 
     // Calculated from the values above. "=>" makes these read-only properties
     // that are calculated every time they are read (like a getter method in Java).
@@ -30,6 +30,6 @@ public class SowingResult
     // Alpha as whole percent (0.05 → 5), for the risk picker. Round first: 0.05 * 100 can come out as 4.9999…
     public int RiskPercent => (int)Math.Round(Alpha * 100);
 
-    /// <summary>How many past springs still had a cold night on or after the sowing date.</summary>
-    public int SpringsWithFrostAfterSowing => LastKillNightPerSpring.Count(day => day >= SowingDayIndex);
+    /// <summary>How many past springs still had a kill night on or after the sowing date.</summary>
+    public int SpringsWithKillNightAfterSowing => LastKillNightPerSpring.Count(day => day >= SowingDayIndex);
 }

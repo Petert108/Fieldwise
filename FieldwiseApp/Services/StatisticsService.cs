@@ -34,7 +34,7 @@ public static class StatisticsService
                                             // have enough years we dont get a meaningful standard deviation
 
     // The risk the user may choose, in whole percent (alpha = risk / 100). Used by the form AND by the controller's check.
-    // Above 50 % the date would come before the median last frost; below 1 % we rely too much on the normal assumption's tail.
+    // Above 50 % the date would come before the median last kill night; below 1 % we rely too much on the normal assumption's tail.
     public const int MinRiskPercent = 1;
     public const int MaxRiskPercent = 20;
     public const int DefaultRiskPercent = 5;
@@ -97,7 +97,7 @@ public static class StatisticsService
             SpringsOfData = days.Select(day => day.Date.Year).Distinct().Count(),
             FirstYear = days.Min(day => day.Date.Year),
             LastYear = days.Max(day => day.Date.Year),
-            MedianLastFrost = ToDate(year, Median(lastKillNightPerSpring))
+            MedianLastKillNight = ToDate(year, Median(lastKillNightPerSpring))
         };
     }
 

@@ -56,7 +56,7 @@ public class StatisticsServiceTests
         Assert.Equal(50, result.LastKillNightPerSpring.Count);
 
         // All last kill nights are between 5 and 25 April, so the median must be too
-        Assert.InRange(result.MedianLastFrost, new DateTime(2027, 4, 5), new DateTime(2027, 4, 25));
+        Assert.InRange(result.MedianLastKillNight, new DateTime(2027, 4, 5), new DateTime(2027, 4, 25));
 
         // Passed through unchanged
         Assert.Same(city, result.City);

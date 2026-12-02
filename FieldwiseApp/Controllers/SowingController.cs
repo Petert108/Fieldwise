@@ -75,7 +75,7 @@ public class SowingController(IWeatherDataService weatherDataService, CropReposi
         }
 
         double alpha = risk / 100.0; // 100.0, not 100: 5 / 100 would be integer division and give 0
-        int year = StatisticsService.NextSpringYear(DateTime.Today); // TODO: let the user choose the year in the form
+        int year = StatisticsService.NextSpringYear(DateTime.Today);
         SowingResult result = StatisticsService.CreateSowingResult(days, city, crop, alpha, year);
         return View(result); // finds Views/Sowing/Results.cshtml because the action is called Results
     }
