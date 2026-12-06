@@ -1,10 +1,151 @@
-@model DateTime
-
+@using System.Globalization
+@model SowingResult
 @{
-    ViewData["Title"] = "Sowing Results";
+    ViewData["Title"] = $"Sowing {Model.Crop.Name} in {Model.City.Name}";
+
+    // Always show dates in English, whatever language the server runs in.
+    CultureInfo english = new CultureInfo("en-GB");
+
+    // SVG coordinates must use a dot as decimal separator ("12.5"), never a comma.
+    string F(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);
+
+    // DayIndex back to a readable date for the dot tooltips. The year doesn't matter, so use a non-leap year.
+    string DayLabel(int dayIndex) => FieldwiseApp.Services.StatisticsService.ToDate(2025, dayIndex).ToString("d MMMM", english);
+
+    string location = string.Join(", ", new[] { Model.City.StateOrRegion, Model.City.Country }
+        .Where(part => !string.IsNullOrWhiteSpace(part)));
+
+    // ---------- Chart layout ----------
+    // One dot per past spring, placed at the week of its last killing night.
+    // The x-axis runs from 1 Jan (DayIndex 1) to 1 Jul (DayIndex 182).
+    const int firstDay = 1;
+    const int lastDay = 182;
+    const double left = 8, right = 8, chartWidth = 640;
+    const double dotRadius = 5, dotGap = 11, top = 22, axisHeight = 24;
+    double plotWidth = chartWidth - left - right;
+    double X(double day) => left + (day - firstDay) / (lastDay - firstDay) * plotWidth;
+
+    // Group the springs by week, so dots in the same week stack on top of each other.
+    var weeks = Model.LastKillNightPerSpring
+        .GroupBy(day => (day - 1) / 7)
+        .OrderBy(week => week.Key)
+        .ToList();
+    int tallestStack = weeks.Max(week => week.Count());
+    double plotHeight = Math.Max(tallestStack * dotGap + 8, 80);
+    double baseline = top + plotHeight;
+    double chartHeight = baseline + axisHeight;
+
+    double sowX = Math.Min(X(Model.SowingDayIndex), chartWidth - right);
+
+    // First day of each month as DayIndex (Feb 29 doesn't exist in DayIndex).
+    var months = new[] { (1, "Jan"), (32, "Feb"), (60, "Mar"), (91, "Apr"), (121, "May"), (152, "Jun"), (182, "Jul") };
 }
 
-<div class="container py-5">
-    <h1>Estimated sowing date</h1>
-    <p>@Model.ToString("D")</p>
+<div class="results-header">
+    <div>
+        <p class="eyebrow">Sowing recommendation · @Model.SowingDate.Year</p>
+        <h1 class="page-title">@Model.City.Name</h1>
+        <p class="page-lead">@location · Weather data: @Model.FirstYear-@Model.LastYear</p>
+    </div>
+    <a class="btn-outline-fieldwise" asp-controller="Home" asp-action="Index">← New search</a>
+</div>
+
+<div class="results-grid">
+    @* ---------- Main card: the answer + chart ---------- *@
+    <section class="panel">
+        <div class="recommend-top">
+            <span class="recommend-label"><span class="recommend-dot"></span> Earliest safe sowing date for @Model.Crop.Name.ToLower()</span>
+            @* The same search again, only with another risk. site.js submits it as soon as the risk changes (data-auto-submit).
+               Coordinates use InvariantCulture (a dot), not F(), which would round them to one decimal. *@
+            <form class="risk-form" method="get" asp-controller="Sowing" asp-action="Results" data-auto-submit>
+                <input type="hidden" name="city.Name" value="@Model.City.Name" />
+                <input type="hidden" name="city.Country" value="@Model.City.Country" />
+                <input type="hidden" name="city.StateOrRegion" value="@Model.City.StateOrRegion" />
+                <input type="hidden" name="city.Latitude" value="@Model.City.Latitude.ToString(CultureInfo.InvariantCulture)" />
+                <input type="hidden" name="city.Longitude" value="@Model.City.Longitude.ToString(CultureInfo.InvariantCulture)" />
+                <input type="hidden" name="cropId" value="@Model.Crop.Id" />
+                <partial name="_RiskPicker" model="Model.RiskPercent" />
+            </form>
+        </div>
+        <h2 class="big-date">@Model.SowingDate.ToString("d MMMM", english)</h2>
+        <p class="recommend-text">
+            Wait until @Model.SowingDate.ToString("dddd d MMMM yyyy", english). After that date there is
+            at most a @F(Model.Alpha * 100) % chance of another night at or below @Model.Crop.KillTemp °C.
+        </p>
+
+        <div class="chart-block">
+            <div class="chart-head">
+                <span>Last night at or below @Model.Crop.KillTemp °C, one dot per spring</span>
+                <span><strong>@Model.SpringsWithKillNightAfterSowing of @Model.LastKillNightPerSpring.Count</strong> springs had a killing night on or after this date</span>
+            </div>
+
+            <svg class="chart" viewBox="0 0 @F(chartWidth) @F(chartHeight)" role="img"
+                 aria-label="Dot chart of the last killing night in each past spring, with the recommended sowing date marked.">
+                @* Month grid lines and labels *@
+                @foreach (var (day, name) in months)
+                {
+                    <line class="grid-line" x1="@F(X(day))" x2="@F(X(day))" y1="@F(top)" y2="@F(baseline)" />
+                    @if (day < lastDay)
+                    {
+                        @* Wrapped in <g> because Razor treats a bare <text> inside @if as its own keyword. *@
+                        <g><text class="axis-label" x="@F(X(day) + 4)" y="@F(baseline + 16)">@name</text></g>
+                    }
+                }
+                <line class="grid-line" x1="@F(left)" x2="@F(chartWidth - right)" y1="@F(baseline)" y2="@F(baseline)" />
+
+                @* One dot per spring *@
+                @foreach (var week in weeks)
+                {
+                    int stackIndex = 0;
+                    foreach (int day in week.Order())
+                    {
+                        double cx = X(week.Key * 7 + 4);
+                        double cy = baseline - dotRadius - 2 - stackIndex * dotGap;
+                        string cssClass = day >= Model.SowingDayIndex ? "dot after" : "dot";
+                        <circle class="@cssClass" cx="@F(cx)" cy="@F(cy)" r="@F(dotRadius)">
+                            <title>@DayLabel(day)</title>
+                        </circle>
+                        stackIndex++;
+                    }
+                }
+
+                @* The recommended sowing date *@
+                <line class="sow-line" x1="@F(sowX)" x2="@F(sowX)" y1="@F(top - 6)" y2="@F(baseline)" />
+                <text class="sow-label" x="@F(sowX)" y="@F(top - 10)" text-anchor="middle">@Model.SowingDate.ToString("d MMM", english)</text>
+            </svg>
+
+            <p class="chart-note">
+                <span class="legend-swatch" style="background: var(--rust)"></span>Killing night on or after the sowing date
+                <span class="legend-swatch" style="background: #e7b9a3"></span>Last killing night before it
+            </p>
+        </div>
+    </section>
+
+    @* ---------- Side cards ---------- *@
+    <div class="results-side">
+        <section class="panel">
+            <p class="eyebrow muted">@Model.Crop.Name profile</p>
+            <div class="profile-row"><span>Killed at</span><strong>@Model.Crop.KillTemp °C</strong></div>
+            <div class="profile-row"><span>Min. germination soil temp</span><strong>@Model.Crop.MinGerminationSoilTempC °C</strong></div>
+            <div class="profile-row"><span>Ideal sowing soil temp</span><strong>@Model.Crop.SowingSoilTempC °C</strong></div>
+        </section>
+
+        <section class="panel frost-panel">
+            <span class="frost-icon" aria-hidden="true">❄</span>
+            <div>
+                <p class="eyebrow muted">Median last killing night</p>
+                <p class="serif frost-date">@Model.MedianLastKillNight.ToString("d MMMM", english)</p>
+                <p class="small-muted">In half of the past @Model.LastKillNightPerSpring.Count springs, the last night at or below @Model.Crop.KillTemp °C came before this date.</p>
+            </div>
+        </section>
+
+        <section class="panel">
+            <p class="eyebrow muted">Data coverage</p>
+            <p class="serif coverage-number">@Model.SpringsOfData springs</p>
+            <p class="small-muted">
+                Daily minimum temperatures @Model.FirstYear–@Model.LastYear.
+                @Model.LastKillNightPerSpring.Count of them reached @Model.Crop.KillTemp °C and are used in the test.
+            </p>
+        </section>
+    </div>
 </div>

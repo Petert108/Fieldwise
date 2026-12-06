@@ -42,6 +42,21 @@ public class CitySearchServiceTests
     }
 
     [Fact]
+    public async Task GetCitySuggestionsAsync_ReturnsEmptyList_WhenResponseIsInvalidJson()
+    {
+        // Arrange
+        HttpClient httpClient = new(new ThrowingHttpMessageHandler(new System.Text.Json.JsonException("Invalid JSON.")));
+        CitySearchService service = new(httpClient);
+
+        // Act
+        List<City> suggestions = await service.GetCitySuggestionsAsync("New York");
+
+        // Assert
+        Assert.NotNull(suggestions);
+        Assert.Empty(suggestions);
+    }
+
+    [Fact]
     public async Task GetCitySuggestionsAsync_ReturnsEmptyList_WhenHttpRequestFails()
     {
         // Arrange

@@ -26,6 +26,10 @@
     <None Update="TestData\dtu-lyngby-first-50.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+    <!-- The app's real crop file, copied next to the tests so the tests check the actual data -->
+    <None Include="..\FieldwiseApp\Data\crops.json" Link="TestData\crops.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
 
 </Project>

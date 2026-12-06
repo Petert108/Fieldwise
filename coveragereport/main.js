@@ -291,9 +291,9 @@ var assemblies = [
     "name": "FieldwiseApp",
     "classes": [
       { "name": "AspNetCoreGeneratedDocument.Views__ViewStart", "rp": "FieldwiseApp_Views__ViewStart.html", "cl": 0, "ucl": 1, "cal": 1, "tl": 3, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "AspNetCoreGeneratedDocument.Views_Home_Index", "rp": "FieldwiseApp_Views_Home_Index.html", "cl": 0, "ucl": 3, "cal": 3, "tl": 41, "cb": 0, "tb": 2, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "AspNetCoreGeneratedDocument.Views_Home_Index", "rp": "FieldwiseApp_Views_Home_Index.html", "cl": 0, "ucl": 21, "cal": 21, "tl": 105, "cb": 0, "tb": 14, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "AspNetCoreGeneratedDocument.Views_Home_Privacy", "rp": "FieldwiseApp_Views_Home_Privacy.html", "cl": 0, "ucl": 2, "cal": 2, "tl": 6, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "AspNetCoreGeneratedDocument.Views_Shared__Layout", "rp": "FieldwiseApp_Views_Shared__Layout.html", "cl": 0, "ucl": 3, "cal": 3, "tl": 50, "cb": 0, "tb": 22, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "AspNetCoreGeneratedDocument.Views_Shared__Layout", "rp": "FieldwiseApp_Views_Shared__Layout.html", "cl": 0, "ucl": 3, "cal": 3, "tl": 50, "cb": 0, "tb": 18, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "AspNetCoreGeneratedDocument.Views_Shared_Error", "rp": "FieldwiseApp_Views_Shared_Error.html", "cl": 0, "ucl": 5, "cal": 5, "tl": 25, "cb": 0, "tb": 2, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "AspNetCoreGeneratedDocument.Views_Sowing_Results", "rp": "FieldwiseApp_Views_Sowing_Results.html", "cl": 0, "ucl": 2, "cal": 2, "tl": 10, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "FieldwiseApp.Controllers.HomeController", "rp": "FieldwiseApp_HomeController.html", "cl": 0, "ucl": 9, "cal": 9, "tl": 24, "cb": 0, "tb": 4, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
@@ -321,7 +321,7 @@ var riskHotspotMetrics = [
 
 var riskHotspots = [
   {
-    "assembly": "FieldwiseApp", "class": "AspNetCoreGeneratedDocument.Views_Shared__Layout", "reportPath": "FieldwiseApp_Views_Shared__Layout.html", "methodName": "\u003CExecuteAsync()", "methodShortName": "\u003CExecuteAsync()", "fileIndex": 0, "line": 36,
+    "assembly": "FieldwiseApp", "class": "AspNetCoreGeneratedDocument.Views_Shared__Layout", "reportPath": "FieldwiseApp_Views_Shared__Layout.html", "methodName": "\u003CExecuteAsync()", "methodShortName": "\u003CExecuteAsync()", "fileIndex": 0, "line": 43,
     "metrics": [
       { "value": 210, "exceeded": true },
       { "value": 14, "exceeded": false },
@@ -329,8 +329,14 @@ var riskHotspots = [
   {
     "assembly": "FieldwiseApp", "class": "AspNetCoreGeneratedDocument.Views_Shared__Layout", "reportPath": "FieldwiseApp_Views_Shared__Layout.html", "methodName": "\u003CExecuteAsync()", "methodShortName": "\u003CExecuteAsync()", "fileIndex": 0, "line": 6,
     "metrics": [
-      { "value": 72, "exceeded": true },
-      { "value": 8, "exceeded": false },
+      { "value": 156, "exceeded": true },
+      { "value": 12, "exceeded": false },
+    ]},
+  {
+    "assembly": "FieldwiseApp", "class": "FieldwiseApp.Controllers.SowingController", "reportPath": "FieldwiseApp_SowingController.html", "methodName": "FetchHistoricalData()", "methodShortName": "FetchHistoricalData()", "fileIndex": 0, "line": 36,
+    "metrics": [
+      { "value": 42, "exceeded": true },
+      { "value": 6, "exceeded": false },
     ]},
 ];
 
