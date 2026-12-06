@@ -22,9 +22,7 @@ public class WeatherDataService(HttpClient httpClient) : IWeatherDataService {
             List<Day> listOfDays = ApiResponseParserService.ParseHistoricalData(json);
             return listOfDays;
         }
-        // "when" = an exception filter: this catch only runs if the condition is true, otherwise the next catch is tried.
         // A 429 is passed on as its own exception, so the controller can tell the user to wait.
-        // (An exception thrown inside a catch block is NOT caught by the other catch blocks below.)
         catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.TooManyRequests)
         {
             throw new TooManyRequestsException("Open-Meteo answered 429 Too Many Requests.", ex);

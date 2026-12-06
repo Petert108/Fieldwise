@@ -25,8 +25,8 @@ public class CachingWeatherDataService(IWeatherDataService realService, IMemoryC
     {
         string key = CacheKey(city, endDate);
 
-        // TryGetValue = "is the key there? then give me the value" in one call ("out" fills in cachedDays).
-        // Note: everyone gets the SAME list object back, so callers must only read it, never change it.
+        // TryGetValue = "is the key there? then give me the value" in one call and then "out" fills in cachedDays
+        // everyone gets the SAME list object back, so callers must only read it, never change it.
         if (_cache.TryGetValue(key, out List<Day>? cachedDays) && cachedDays != null)
             return cachedDays;
 

@@ -34,17 +34,16 @@ public class SowingController(IWeatherDataService weatherDataService, CropReposi
         if (crop == null)
             return BadRequest($"Unknown crop id {cropId}.");
 
-        // The form already blocks values outside the range, but anyone can type e.g. ?risk=500 in the address bar.
-        // Checked BEFORE fetching the weather, so a bad request doesn't cost an API call.
-        // ModelState: if the text can't be read as an int (e.g. "3,5" or "abc"), model binding gives up, marks "risk" as
-        // invalid and leaves the default value (5). Without this check the user would silently get 5 %.
+        // The form in the html itself blocks invalid values, but the URL can be edited by hand (e.g. ?risk=500 or ?risk=3,5).
+        // Checked before fetching the weather, so a bad request doesn't cost an API call.
+        // A value that isn't an int would otherwise silently fall back to the default 5 %.
         bool riskUnreadable = ModelState.GetValidationState("risk") == ModelValidationState.Invalid;
         if (riskUnreadable || risk is < StatisticsService.MinRiskPercent or > StatisticsService.MaxRiskPercent)
             return BadRequest($"Risk must be a whole number from {StatisticsService.MinRiskPercent} to {StatisticsService.MaxRiskPercent} %.");
 
         // Only fetch complete springs (see LastFinishedSpringEnd for why)
         DateTime endDate = StatisticsService.LastFinishedSpringEnd(DateTime.Today);
-        List<Day> days; // declared outside try, so it still exists after the try block
+        List<Day> days;
         try
         {
             days = await _weatherDataService.FetchCityHistoricalDataAsync(city, endDate);
@@ -74,9 +73,9 @@ public class SowingController(IWeatherDataService weatherDataService, CropReposi
             return RedirectToAction("Index", "Home");
         }
 
-        double alpha = risk / 100.0; // 100.0, not 100: 5 / 100 would be integer division and give 0
+        double alpha = risk / 100.0; // 100.0 to avoid integer division
         int year = StatisticsService.NextSpringYear(DateTime.Today);
         SowingResult result = StatisticsService.CreateSowingResult(days, city, crop, alpha, year);
-        return View(result); // finds Views/Sowing/Results.cshtml because the action is called Results
+        return View(result); // finds Views/Sowing/Results.cshtml because this controller is called Sowing and the action we want is called Results
     }
 }

@@ -9,10 +9,9 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddHttpClient<CitySearchService>();
 builder.Services.AddHttpClient<WeatherDataService>();
 
-// Weather data: whoever asks for IWeatherDataService gets the caching PROXY, with the real WeatherDataService inside it.
-// Built by hand with a lambda, because the proxy itself needs an IWeatherDataService: letting DI pick automatically
-// would hand it another proxy (going in circles) instead of the real service.
-builder.Services.AddMemoryCache(); // one shared IMemoryCache for the whole app
+// IWeatherDataService is the caching proxy with the real WeatherDataService inside it.
+// Built by hand, because the proxy itself needs an IWeatherDataService and would otherwise get another proxy.
+builder.Services.AddMemoryCache();
 builder.Services.AddTransient<IWeatherDataService>(services => new CachingWeatherDataService(
     services.GetRequiredService<WeatherDataService>(),
     services.GetRequiredService<IMemoryCache>()));

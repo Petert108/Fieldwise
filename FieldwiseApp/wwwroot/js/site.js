@@ -145,7 +145,7 @@ for (const picker of document.querySelectorAll(".risk-picker")) {
     const input = picker.querySelector(".risk-input");
 
     // Only the results page form has data-auto-submit: there a new choice recalculates straight away.
-    // On the front page this is null, and "?." below then simply does nothing.
+    // On the front page this is null, so nothing is submitted.
     const autoSubmitForm = picker.closest("form[data-auto-submit]");
 
     // Show the number field only while "Custom…" is chosen.
@@ -160,12 +160,11 @@ for (const picker of document.querySelectorAll(".risk-picker")) {
             return;
         }
         input.value = select.value;
-        // requestSubmit() (unlike submit()) runs the browser's checks first, just like clicking a submit button.
+        // requestSubmit() so the browser's own validation still runs
         autoSubmitForm?.requestSubmit();
     });
 
-    // "change" fires when the user leaves the field after typing (not on every key press).
-    // Pressing Enter in the field submits the form by itself.
+    // Submit when the user leaves the field, not on every key press
     input.addEventListener("change", () => autoSubmitForm?.requestSubmit());
 
     if (autoSubmitForm) {
