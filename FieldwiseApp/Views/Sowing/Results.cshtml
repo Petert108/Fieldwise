@@ -11,6 +11,8 @@
 
     // DayIndex back to a readable date for the dot tooltips. The year doesn't matter, so use a non-leap year.
     string DayLabel(int dayIndex) => FieldwiseApp.Services.StatisticsService.ToDate(2025, dayIndex).ToString("d MMMM", english);
+    // The full crop list lets users recalculate this result without starting a new search.
+    IReadOnlyList<Crop> crops = (IReadOnlyList<Crop>)ViewData["Crops"]!;
 
     string location = string.Join(", ", new[] { Model.City.StateOrRegion, Model.City.Country }
         .Where(part => !string.IsNullOrWhiteSpace(part)));
@@ -49,6 +51,49 @@
     </div>
     <a class="btn-outline-fieldwise" asp-controller="Home" asp-action="Index">← New search</a>
 </div>
+
+@* ---------- 2. Crop ---------- *@
+<form class="section" method="get" asp-controller="Sowing" asp-action="Results" data-crop-form>
+    <p class="eyebrow muted">Step 2 · Your crop</p>
+    <h2 class="section-title">What are you planning?</h2>
+
+    @* Keep the same location and risk; only the crop changes, so the weather history is served from cache. *@
+    <input type="hidden" name="city.Name" value="@Model.City.Name" />
+    <input type="hidden" name="city.Country" value="@Model.City.Country" />
+    <input type="hidden" name="city.StateOrRegion" value="@Model.City.StateOrRegion" />
+    <input type="hidden" name="city.Latitude" value="@Model.City.Latitude.ToString(CultureInfo.InvariantCulture)" />
+    <input type="hidden" name="city.Longitude" value="@Model.City.Longitude.ToString(CultureInfo.InvariantCulture)" />
+    <input type="hidden" name="risk" value="@Model.RiskPercent" />
+
+    <div class="crop-grid" role="radiogroup" aria-label="Crop">
+        @foreach (Crop crop in crops)
+        {
+            string icon = crop.Name switch
+            {
+                "Potatoes" => "🥔",
+                "Tomatoes" => "🍅",
+                "Spring wheat" => "🌾",
+                "Sweet corn" => "🌽",
+                _ => "🌱"
+            };
+
+            <label class="crop-card">
+                <input type="radio" name="cropId" value="@crop.Id" checked="@(crop.Id == Model.Crop.Id)" />
+                <span class="crop-card-body">
+                    <span class="crop-icon" aria-hidden="true">@icon</span>
+                    <span>
+                        <span class="crop-name">@crop.Name</span>
+                        <span class="crop-meta">Killed at @crop.KillTemp °C</span>
+                    </span>
+                </span>
+                <span class="crop-check" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                </span>
+            </label>
+        }
+    </div>
+    <noscript><button class="btn-outline-fieldwise" type="submit">Update crop</button></noscript>
+</form>
 
 <div class="results-grid">
     @* ---------- Main card: the answer + chart ---------- *@

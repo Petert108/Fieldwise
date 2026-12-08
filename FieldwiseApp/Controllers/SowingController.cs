@@ -76,6 +76,9 @@ public class SowingController(IWeatherDataService weatherDataService, CropReposi
         double alpha = risk / 100.0; // 100.0 to avoid integer division
         int year = StatisticsService.NextSpringYear(DateTime.Today);
         SowingResult result = StatisticsService.CreateSowingResult(days, city, crop, alpha, year);
+
+        // The results page needs to know every crop, so the user can change it without going back to the front page.
+        ViewData["Crops"] = _cropRepository.GetAll();
         return View(result); // finds Views/Sowing/Results.cshtml because this controller is called Sowing and the action we want is called Results
     }
 }

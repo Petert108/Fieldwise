@@ -138,50 +138,48 @@ if (form) {
     });
 }
 
+// ---------- Crop picker on the results page ----------
+for (const form of document.querySelectorAll("form[data-crop-form]")) {
+    form.addEventListener("change", event => {
+        // The crop cards have no visible submit button, so submit as soon as a new crop is chosen.
+        if (event.target.matches('input[name="cropId"]')) {
+            form.requestSubmit();
+        }
+    });
+}
+
 // ---------- Risk picker (front page AND results page, see _RiskPicker.cshtml) ----------
 for (const picker of document.querySelectorAll(".risk-picker")) {
-    const select = picker.querySelector(".risk-select");
-    const customField = picker.querySelector(".risk-custom");
     const input = picker.querySelector(".risk-input");
+    const value = picker.querySelector(".risk-value");
 
-    // Only the results page form has data-auto-submit: there a new choice recalculates straight away.
-    // On the front page this is null, so nothing is submitted.
     const autoSubmitForm = picker.closest("form[data-auto-submit]");
 
-    // Show the number field only while "Custom…" is chosen.
-    function showOrHideCustomField() {
-        customField.hidden = select.value !== "custom";
+    function updateRiskValue() {
+        const risk = Number(input.value);
+        value.textContent = `${risk}%`;
     }
 
-    select.addEventListener("change", () => {
-        showOrHideCustomField();
-        if (select.value === "custom") {
-            input.focus();
-            return;
-        }
-        input.value = select.value;
-        // requestSubmit() so the browser's own validation still runs
+    // Update the label while dragging; submit only after the user releases the slider.
+    input.addEventListener("input", updateRiskValue);
+    input.addEventListener("change", () => {
+        updateRiskValue();
         autoSubmitForm?.requestSubmit();
     });
 
-    // Submit when the user leaves the field, not on every key press
-    input.addEventListener("change", () => autoSubmitForm?.requestSubmit());
-
     if (autoSubmitForm) {
         autoSubmitForm.addEventListener("submit", event => {
-            // Enter can trigger both the Enter-submit and "change", so only let the first one through.
             if (autoSubmitForm.classList.contains("is-updating")) {
                 event.preventDefault();
                 return;
             }
-            // Fetching the weather again takes a few seconds, so fade the page while we wait.
             autoSubmitForm.classList.add("is-updating");
         });
     }
 
-    // When coming back with the Back button, the browser can restore old form values, so sync everything again.
+    // When coming back with the Back button, sync the label with the restored slider value.
     window.addEventListener("pageshow", () => {
-        showOrHideCustomField();
+        updateRiskValue();
         autoSubmitForm?.classList.remove("is-updating");
     });
 }
