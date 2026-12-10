@@ -13,6 +13,8 @@ public class CitySearchServiceTests
     }
 
     [Fact]
+
+    [Trait("Level", "Integration")]
     public async Task GetCitySuggestionsAsync_ReturnsExpectedSuggestions()
     {
         // Arrange
@@ -28,6 +30,8 @@ public class CitySearchServiceTests
     }
 
     [Fact]
+
+    [Trait("Level", "Integration")]
     public async Task GetCitySuggestionsAsync_ReturnsEmptyListForInvalidCity()
     {
         // Arrange
@@ -42,6 +46,8 @@ public class CitySearchServiceTests
     }
 
     [Fact]
+
+    [Trait("Level", "Unit")]
     public async Task GetCitySuggestionsAsync_ReturnsEmptyList_WhenResponseIsInvalidJson()
     {
         // Arrange
@@ -57,6 +63,8 @@ public class CitySearchServiceTests
     }
 
     [Fact]
+
+    [Trait("Level", "Unit")]
     public async Task GetCitySuggestionsAsync_ReturnsEmptyList_WhenHttpRequestFails()
     {
         // Arrange
@@ -72,6 +80,8 @@ public class CitySearchServiceTests
     }
 
     [Fact]
+
+    [Trait("Level", "Unit")]
     public async Task GetCitySuggestionsAsync_ReturnsEmptyList_WhenExceptionIsThrown()
     {
         // Arrange

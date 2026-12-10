@@ -26,7 +26,7 @@ public class SowingResult
 
     // Calculated from the values above, not stored.
     public int SowingDayIndex => Services.StatisticsService.DayIndex(SowingDate);
-    // Alpha as whole percent (0.05 → 5), for the risk picker. Round first: 0.05 * 100 can come out as 4.9999…
+    // Alpha as whole percent (0.05 → 5), for the risk picker. Round first: e.g. 0.29 * 100 is 28.9999… in floating point.
     public int RiskPercent => (int)Math.Round(Alpha * 100);
 
     /// <summary>How many past springs still had a kill night on or after the sowing date.</summary>

@@ -1,37 +1,18 @@
 using FieldwiseApp.Models;
 using FieldwiseApp.Services;
+using FieldwiseApp.Tests.TestHelpers;
 
 namespace FieldwiseApp.Tests.ServiceTests;
 
+[Trait("Level", "Unit")]
 public class StatisticsServiceTests
 {
     private static readonly Crop Bean = new() { Name = "Bean", KillTemp = -2 };
 
-    /// <summary>
-    /// 50 synthetic springs (1975–2024). Every night is −5 °C up to the "last kill night", then +8 °C.
-    /// The last kill night varies around 15 April (day 105) so the data has a spread.
-    /// </summary>
-    private static List<Day> SyntheticHistory()
-    {
-        List<Day> days = [];
-        for (int year = 1975; year < 2025; year++)
-        {
-            int lastKillNight = 105 + ((year % 11) - 5) * 2;   // between 4 Apr and 25 Apr
-            DateTime date = new(year, 1, 1);
-            while (date.Month <= 6)
-            {
-                int dayIndex = date.DayOfYear - (DateTime.IsLeapYear(year) && date.Month > 2 ? 1 : 0);
-                days.Add(new Day { Date = date, TempMin = dayIndex <= lastKillNight ? -5 : 8 });
-                date = date.AddDays(1);
-            }
-        }
-        return days;
-    }
-
     [Fact]
     public void CalculateStatistics_DateIsAfterAverageLastKillNight()
     {
-        DateTime result = StatisticsService.CalculateStatistics(SyntheticHistory(), Bean, 0.05, 2027);
+        DateTime result = StatisticsService.CalculateStatistics(SyntheticWeather.ColdSprings(), Bean, 0.05, 2027);
 
         // The mean last kill night is around 15 April, so a 5 % test must land after it
         Assert.True(result > new DateTime(result.Year, 4, 15));
@@ -41,7 +22,7 @@ public class StatisticsServiceTests
     [Fact]
     public void CreateSowingResult_FillsInEverythingThePageNeeds()
     {
-        List<Day> history = SyntheticHistory();
+        List<Day> history = SyntheticWeather.ColdSprings();
         City city = new() { Name = "Test City" };
 
         SowingResult result = StatisticsService.CreateSowingResult(history, city, Bean, 0.05, 2027);
@@ -49,7 +30,7 @@ public class StatisticsServiceTests
         // Same date as running the test directly
         Assert.Equal(StatisticsService.CalculateStatistics(history, Bean, 0.05, 2027), result.SowingDate);
 
-        // SyntheticHistory has 50 springs (1975–2024), and every one of them reaches −2 °C
+        // ColdSprings has 50 springs (1975–2024), and every one of them reaches −2 °C
         Assert.Equal(50, result.SpringsOfData);
         Assert.Equal(1975, result.FirstYear);
         Assert.Equal(2024, result.LastYear);
@@ -70,13 +51,13 @@ public class StatisticsServiceTests
         City city = new() { Name = "Test City" };
 
         Assert.Throws<ArgumentException>(() =>
-            StatisticsService.CreateSowingResult(SyntheticHistory(), city, noKillTemp, 0.05, 2027));
+            StatisticsService.CreateSowingResult(SyntheticWeather.ColdSprings(), city, noKillTemp, 0.05, 2027));
     }
 
     [Fact]
     public void CalculateStatistics_SmallerAlphaGivesLaterDate()
     {
-        List<Day> history = SyntheticHistory();
+        List<Day> history = SyntheticWeather.ColdSprings();
 
         DateTime at10 = StatisticsService.CalculateStatistics(history, Bean, 0.10, 2027);
         DateTime at05 = StatisticsService.CalculateStatistics(history, Bean, 0.05, 2027);
@@ -93,7 +74,7 @@ public class StatisticsServiceTests
         double mean = Enumerable.Range(1975, 50).Average(year => 105 + ((year % 11) - 5) * 2.0);  // 105.4
         int expectedDay = (int)Math.Ceiling(mean);                                                 // 106 = 16 April
 
-        DateTime result = StatisticsService.CalculateStatistics(SyntheticHistory(), Bean, 0.5, 2027);
+        DateTime result = StatisticsService.CalculateStatistics(SyntheticWeather.ColdSprings(), Bean, 0.5, 2027);
 
         Assert.Equal(new DateTime(2027, 1, 1).AddDays(expectedDay - 1), result);
     }
@@ -103,7 +84,7 @@ public class StatisticsServiceTests
     [InlineData(2028)]  // leap year: must still land on the same calendar date
     public void CalculateStatistics_UsesGivenYear(int year)
     {
-        DateTime result = StatisticsService.CalculateStatistics(SyntheticHistory(), Bean, 0.5, year);
+        DateTime result = StatisticsService.CalculateStatistics(SyntheticWeather.ColdSprings(), Bean, 0.5, year);
 
         Assert.Equal(new DateTime(year, 4, 16), result);
     }
@@ -112,7 +93,7 @@ public class StatisticsServiceTests
     public void CalculateStatistics_ThrowsWhenCropHasNoKillTemp()
     {
         Crop noTemp = new() { Name = "Unknown", KillTemp = null };
-        Assert.Throws<ArgumentException>(() => StatisticsService.CalculateStatistics(SyntheticHistory(), noTemp, 0.05, 2027));
+        Assert.Throws<ArgumentException>(() => StatisticsService.CalculateStatistics(SyntheticWeather.ColdSprings(), noTemp, 0.05, 2027));
     }
 
     [Theory]
@@ -121,14 +102,14 @@ public class StatisticsServiceTests
     [InlineData(5)]   // percent instead of a fraction
     public void CalculateStatistics_ThrowsOnInvalidAlpha(double alpha)
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => StatisticsService.CalculateStatistics(SyntheticHistory(), Bean, alpha, 2027));
+        Assert.Throws<ArgumentOutOfRangeException>(() => StatisticsService.CalculateStatistics(SyntheticWeather.ColdSprings(), Bean, alpha, 2027));
     }
 
     [Fact]
     public void CalculateStatistics_ThrowsWhenKillTempNeverReached()
     {
         Crop hardy = new() { Name = "Hardy", KillTemp = -30 };
-        Assert.Throws<InvalidOperationException>(() => StatisticsService.CalculateStatistics(SyntheticHistory(), hardy, 0.05, 2027));
+        Assert.Throws<InvalidOperationException>(() => StatisticsService.CalculateStatistics(SyntheticWeather.ColdSprings(), hardy, 0.05, 2027));
     }
 
     [Theory]
@@ -156,19 +137,58 @@ public class StatisticsServiceTests
     [Fact]
     public void HasEnoughColdSprings_TrueWhenSpringsReachKillTemp()
     {
-        Assert.True(StatisticsService.HasEnoughColdSprings(SyntheticHistory(), Bean));
+        Assert.True(StatisticsService.HasEnoughColdSprings(SyntheticWeather.ColdSprings(), Bean));
     }
 
     [Fact]
     public void HasEnoughColdSprings_FalseWhenKillTempNeverReached()
     {
         Crop hardy = new() { Name = "Hardy", KillTemp = -30 };
-        Assert.False(StatisticsService.HasEnoughColdSprings(SyntheticHistory(), hardy));
+        Assert.False(StatisticsService.HasEnoughColdSprings(SyntheticWeather.ColdSprings(), hardy));
     }
 
     [Fact]
     public void HasEnoughColdSprings_FalseWhenNoData()
     {
         Assert.False(StatisticsService.HasEnoughColdSprings([], Bean));
+    }
+
+    // ---------- Boundary: MinColdSeasons = 3 ----------
+
+    [Theory]
+    [InlineData(2, false)]   // just below the minimum
+    [InlineData(3, true)]    // exactly the minimum
+    [InlineData(4, true)]    // just above the minimum
+    public void HasEnoughColdSprings_NeedsAtLeastThreeColdSprings(int coldYears, bool expected)
+    {
+        Assert.Equal(expected, StatisticsService.HasEnoughColdSprings(SyntheticWeather.OnlySomeSpringsFreeze(coldYears), Bean));
+    }
+
+    [Fact]
+    public void CalculateStatistics_ExactlyThreeColdSprings_GivesADate()
+    {
+        DateTime result = StatisticsService.CalculateStatistics(SyntheticWeather.OnlySomeSpringsFreeze(3), Bean, 0.05, 2027);
+
+        Assert.Equal(2027, result.Year);
+    }
+
+    [Fact]
+    public void CalculateStatistics_TwoColdSprings_Throws()
+    {
+        Assert.Throws<InvalidOperationException>(() =>
+            StatisticsService.CalculateStatistics(SyntheticWeather.OnlySomeSpringsFreeze(2), Bean, 0.05, 2027));
+    }
+
+    // ---------- Boundary: alpha just inside (0, 1) ----------
+
+    [Theory]
+    [InlineData(0.01)]   // smallest risk the app allows (1 %)
+    [InlineData(0.20)]   // largest risk the app allows (20 %)
+    [InlineData(0.99)]   // just below 1
+    public void CalculateStatistics_AlphaInsideRange_GivesADate(double alpha)
+    {
+        DateTime result = StatisticsService.CalculateStatistics(SyntheticWeather.ColdSprings(), Bean, alpha, 2027);
+
+        Assert.Equal(2027, result.Year);
     }
 }

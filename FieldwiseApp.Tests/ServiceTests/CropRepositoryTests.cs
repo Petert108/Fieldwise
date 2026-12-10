@@ -3,6 +3,7 @@ using FieldwiseApp.Repositories;
 
 namespace FieldwiseApp.Tests.ServiceTests;
 
+[Trait("Level", "Integration")]
 public class CropRepositoryTests
 {
     // The real crops.json from the app, copied into the test output folder (see the .csproj).

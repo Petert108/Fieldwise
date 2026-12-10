@@ -4,6 +4,7 @@ using System.Text.Json;
 
 namespace FieldwiseApp.Tests.ServiceTests;
 
+[Trait("Level", "Unit")]
 public class ApiResponseParserServiceTests
 {
 

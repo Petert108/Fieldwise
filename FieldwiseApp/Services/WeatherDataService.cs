@@ -18,7 +18,7 @@ public class WeatherDataService(HttpClient httpClient) : IWeatherDataService {
     {
         try
         {
-            var json = await _httpClient.GetStringAsync(UrlBuilder(city, endDate));
+            string json = await _httpClient.GetStringAsync(UrlBuilder(city, endDate));
             List<Day> listOfDays = ApiResponseParserService.ParseHistoricalData(json);
             return listOfDays;
         }

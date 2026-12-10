@@ -1,0 +1,186 @@
+using System.Globalization;
+using System.Net;
+using FieldwiseApp.Models;
+using FieldwiseApp.Services;
+using FieldwiseApp.Tests.TestHelpers;
+
+namespace FieldwiseApp.Tests.FunctionalTests;
+
+/// <summary>
+/// Black-box tests: send HTTP requests to the running app, like a browser, and check only what comes back
+/// (status code and HTML/JSON) against what the app is supposed to do. Each test starts its own app instance,
+/// so tests can't affect each other.
+/// </summary>
+[Trait("Level", "Functional")]
+public class WebAppTests
+{
+    // The same URL the front page form sends for Aarhus + potatoes
+    private const string AarhusPotatoes =
+        "/Sowing/Results?city.Name=Aarhus&city.Country=Denmark&city.Latitude=56.15674&city.Longitude=10.21076&cropId=1";
+
+    // ---------- Front page ----------
+
+    [Fact]
+    public async Task FrontPage_LoadsSuccessfully()
+    {
+        using FieldwiseAppFactory app = new();
+
+        HttpResponseMessage response = await app.CreateClient().GetAsync("/");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("Potatoes")]
+    [InlineData("Tomatoes")]
+    [InlineData("Spring wheat")]
+    [InlineData("Sweet corn")]
+    public async Task FrontPage_ListsEveryCrop(string cropName)
+    {
+        using FieldwiseAppFactory app = new();
+
+        string html = await app.CreateClient().GetStringAsync("/");
+
+        Assert.Contains(cropName, html);
+    }
+
+    [Fact]
+    public async Task FrontPage_HasRiskSliderFrom1To20()
+    {
+        using FieldwiseAppFactory app = new();
+
+        string html = await app.CreateClient().GetStringAsync("/");
+
+        Assert.Contains("type=\"range\"", html);
+        Assert.Contains("min=\"1\"", html);
+        Assert.Contains("max=\"20\"", html);
+    }
+
+    // ---------- City search ----------
+
+    [Fact]
+    public async Task CitySuggestions_ReturnsMatchingCitiesAsJson()
+    {
+        using FieldwiseAppFactory app = new();
+
+        HttpResponseMessage response = await app.CreateClient().GetAsync("/City/Suggestions?query=aar");
+
+        Assert.Equal("application/json", response.Content.Headers.ContentType?.MediaType);
+        Assert.Contains("Aarhus", await response.Content.ReadAsStringAsync());
+    }
+
+    // ---------- A successful search ----------
+
+    [Fact]
+    public async Task ValidSearch_ShowsTheCorrectSowingDate()
+    {
+        // Arrange
+        using FieldwiseAppFactory app = new();
+        app.FakeWeather.DaysToReturn = SyntheticWeather.ColdSprings();
+
+        // The date the page should show, worked out directly (potatoes die at −2 °C, 5 % risk)
+        Crop potatoes = new() { Name = "Potatoes", KillTemp = -2 };
+        DateTime expected = StatisticsService.CalculateStatistics(
+            SyntheticWeather.ColdSprings(), potatoes, 0.05, StatisticsService.NextSpringYear(DateTime.Today));
+
+        // Act
+        string html = await app.CreateClient().GetStringAsync(AarhusPotatoes + "&risk=5");
+
+        // Assert
+        Assert.Contains(expected.ToString("d MMMM", CultureInfo.GetCultureInfo("en-GB")), html);
+    }
+
+    [Fact]
+    public async Task ResultsPage_CropPickerHasTheChosenCropSelected()
+    {
+        using FieldwiseAppFactory app = new();
+        app.FakeWeather.DaysToReturn = SyntheticWeather.ColdSprings();
+
+        string html = await app.CreateClient().GetStringAsync(AarhusPotatoes.Replace("cropId=1", "cropId=2"));
+
+        Assert.Contains("name=\"cropId\" value=\"2\" checked=\"checked\"", html);
+    }
+
+    [Fact]
+    public async Task ResultsPage_RiskSliderKeepsTheChosenRisk()
+    {
+        using FieldwiseAppFactory app = new();
+        app.FakeWeather.DaysToReturn = SyntheticWeather.ColdSprings();
+
+        string html = await app.CreateClient().GetStringAsync(AarhusPotatoes + "&risk=12");
+
+        Assert.Contains("12%</output>", html);
+    }
+
+    // ---------- Invalid input (real model binding, as typed in the address bar) ----------
+
+    [Theory]
+    [InlineData("3,5")]   // decimal comma
+    [InlineData("3.5")]   // decimal point
+    [InlineData("abc")]   // not a number
+    [InlineData("0")]     // just below the minimum
+    [InlineData("21")]    // just above the maximum
+    public async Task InvalidRisk_IsRejectedWith400(string risk)
+    {
+        using FieldwiseAppFactory app = new();
+
+        HttpResponseMessage response = await app.CreateClient().GetAsync(AarhusPotatoes + "&risk=" + risk);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task UnknownCrop_IsRejectedWith400()
+    {
+        using FieldwiseAppFactory app = new();
+
+        HttpResponseMessage response = await app.CreateClient().GetAsync(AarhusPotatoes.Replace("cropId=1", "cropId=999"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    // ---------- Searches that can't be calculated: back to the front page with a message ----------
+
+    [Fact]
+    public async Task TooManyRequests_ShowsWaitMessageOnFrontPage()
+    {
+        // Arrange: the weather service answers 429
+        using FieldwiseAppFactory app = new();
+        app.FakeWeather.ExceptionToThrow = new TooManyRequestsException("429", new HttpRequestException());
+        HttpClient browser = app.CreateClient();   // follows redirects and keeps cookies, like a browser
+
+        // Act
+        HttpResponseMessage response = await browser.GetAsync(AarhusPotatoes);
+        string html = await response.Content.ReadAsStringAsync();
+
+        // Assert: we ended on the front page, and TempData carried the message across the redirect
+        Assert.Equal("/", response.RequestMessage?.RequestUri?.AbsolutePath);
+        Assert.Contains("getting too many requests right now", html);
+    }
+
+    [Fact]
+    public async Task NoWeatherData_ShowsFetchFailedMessageOnFrontPage()
+    {
+        using FieldwiseAppFactory app = new();
+        app.FakeWeather.DaysToReturn = [];
+
+        HttpResponseMessage response = await app.CreateClient().GetAsync(AarhusPotatoes);
+        string html = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal("/", response.RequestMessage?.RequestUri?.AbsolutePath);
+        Assert.Contains("Could not fetch weather data for Aarhus", html);
+    }
+
+    [Fact]
+    public async Task CityThatNeverFreezes_ShowsExplanationOnFrontPage()
+    {
+        using FieldwiseAppFactory app = new();
+        app.FakeWeather.DaysToReturn = SyntheticWeather.MildSprings();
+
+        HttpResponseMessage response = await app.CreateClient().GetAsync(AarhusPotatoes);
+        string html = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal("/", response.RequestMessage?.RequestUri?.AbsolutePath);
+        Assert.Contains("rarely drops to", html);
+    }
+}

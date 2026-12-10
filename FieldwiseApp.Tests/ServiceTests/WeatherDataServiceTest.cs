@@ -19,6 +19,8 @@ public class WeatherDataServiceTests
     }
 
     [Fact]
+
+    [Trait("Level", "Integration")]
     public async Task FetchCityHistoricalDataAsync_ReturnsExpectedData()
     {
         // Arrange
@@ -39,6 +41,8 @@ public class WeatherDataServiceTests
     }
 
     [Fact]
+
+    [Trait("Level", "Integration")]
     public async Task FetchCityHistoricalDataForDtuLyngbyAsync_MatchesFirst50ExpectedRecords()
     {
         // Arrange
@@ -71,14 +75,20 @@ public class WeatherDataServiceTests
     }
 
     [Fact]
+
+    [Trait("Level", "Unit")]
     public Task FetchCityHistoricalDataAsync_ReturnsEmptyList_WhenHttpRequestFails() =>
         AssertReturnsEmptyListWhenExceptionOccursAsync(new HttpRequestException("Request failed."));
 
     [Fact]
+
+    [Trait("Level", "Unit")]
     public Task FetchCityHistoricalDataAsync_ReturnsEmptyList_WhenUnexpectedExceptionOccurs() =>
         AssertReturnsEmptyListWhenExceptionOccursAsync(new InvalidOperationException("Unexpected failure."));
 
     [Fact]
+
+    [Trait("Level", "Unit")]
     public async Task FetchCityHistoricalDataAsync_ReturnsEmptyList_WhenCityIsNull()
     {
         List<Day> result = await weatherDataService.FetchCityHistoricalDataAsync(null!, EndDate);
@@ -87,6 +97,8 @@ public class WeatherDataServiceTests
     }
 
     [Fact]
+
+    [Trait("Level", "Unit")]
     public async Task FetchCityHistoricalDataAsync_ThrowsTooManyRequests_WhenApiAnswers429()
     {
         // Unlike the other failures, a 429 must NOT become an empty list: the controller needs to know the reason
