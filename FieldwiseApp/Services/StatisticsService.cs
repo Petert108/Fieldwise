@@ -151,6 +151,28 @@ public static class StatisticsService
         return new DateTime(year, SpringEndMonth, lastDay);
     }
 
+    /// <summary>
+    /// Day of year as if every year were a non-leap year (1 Jan = 1, 1 Mar = 60),
+    /// so the same calendar date always gets the same number. 29 Feb gets the same number as 1 Mar (60).
+    /// If anything, this makes the sowing date a day later, never earlier, which is the safe direction.
+    /// </summary>
+    public static int DayIndex(DateTime date)
+    {
+        bool afterLeapDay = DateTime.IsLeapYear(date.Year) && date.Month > 2;
+        return date.DayOfYear - (afterLeapDay ? 1 : 0);
+    }
+
+    /// <summary>
+    /// Inverse of DayIndex: turns a DayIndex number (counted as if there were no 29 Feb)
+    /// back into the real date in the given year, leap years included.
+    /// </summary>
+    public static DateTime ToDate(int year, int dayIndex)
+    {
+        DateTime date = new DateTime(year, 1, 1).AddDays(dayIndex - 1);
+        bool pastLeapDay = DateTime.IsLeapYear(year) && dayIndex > 59;
+        return pastLeapDay ? date.AddDays(1) : date;
+    }
+
     // ---------- HELPERS ----------
 
     /// <summary>
@@ -181,27 +203,5 @@ public static class StatisticsService
     {
         double sumOfSquares = values.Sum(x => (x - mean) * (x - mean));
         return Math.Sqrt(sumOfSquares / (values.Count - 1));
-    }
-
-    /// <summary>
-    /// Day of year as if every year were a non-leap year (1 Jan = 1, 1 Mar = 60),
-    /// so the same calendar date always gets the same number. 29 Feb gets the same number as 1 Mar (60).
-    /// If anything, this makes the sowing date a day later, never earlier, which is the safe direction.
-    /// </summary>
-    public static int DayIndex(DateTime date)
-    {
-        bool afterLeapDay = DateTime.IsLeapYear(date.Year) && date.Month > 2;
-        return date.DayOfYear - (afterLeapDay ? 1 : 0);
-    }
-
-    /// <summary>
-    /// Inverse of DayIndex: turns a DayIndex number (counted as if there were no 29 Feb)
-    /// back into the real date in the given year, leap years included.
-    /// </summary>
-    public static DateTime ToDate(int year, int dayIndex)
-    {
-        DateTime date = new DateTime(year, 1, 1).AddDays(dayIndex - 1);
-        bool pastLeapDay = DateTime.IsLeapYear(year) && dayIndex > 59;
-        return pastLeapDay ? date.AddDays(1) : date;
     }
 }
