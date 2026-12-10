@@ -17,7 +17,9 @@ public class FakeWeatherDataService : IWeatherDataService
     {
         CallCount++;
         if (ExceptionToThrow != null)
+        {
             throw ExceptionToThrow;
+        }
         return Task.FromResult(DaysToReturn);
     }
 }

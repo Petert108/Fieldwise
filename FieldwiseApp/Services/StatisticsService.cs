@@ -47,19 +47,25 @@ public static class StatisticsService
     public static DateTime CalculateStatistics(List<Day> days, Crop crop, double alpha, int year)
     {
         if (crop.KillTemp is not double killTemp) // since KillTemp is a double? so in theory it can be null, thats what we check here
+        {
             throw new ArgumentException($"Crop '{crop.Name}' has no KillTemp, so it has no killing temperature.", nameof(crop));
-        if (alpha is <= 0 or >= 1) 
+        }
+        if (alpha is <= 0 or >= 1)
+        {
             throw new ArgumentOutOfRangeException(nameof(alpha), "Alpha must be between 0 and 1 (e.g. 0.05).");
+        }
 
         // STEP 1: LAST KILLING-TEMPERATURE DAY IN EACH SPRING
         List<int> lastKillNightPerSpring = LastKillNightPerSpring(days, killTemp);
         int n = lastKillNightPerSpring.Count;
 
-        if (n < MinColdSeasons) 
-        // in theory this should never happen since we have a check in SowingController
-        // but fine to have as a backup
+        if (n < MinColdSeasons)
+        {
+            // in theory this should never happen since we have a check in SowingController
+            // but fine to have as a backup
             throw new InvalidOperationException(
                 $"Only {n} springs reached {killTemp} °C, too few to estimate a safe sowing date.");
+        }
 
         // STEP 2: SAMPLE STATISTICS
         double mean = lastKillNightPerSpring.Average();
@@ -82,7 +88,9 @@ public static class StatisticsService
     public static SowingResult CreateSowingResult(List<Day> days, City city, Crop crop, double alpha, int year)
     {
         if (crop.KillTemp is not double killTemp)
+        {
             throw new ArgumentException($"Crop '{crop.Name}' has no KillTemp, so it has no killing temperature.", nameof(crop));
+        }
 
         DateTime sowingDate = CalculateStatistics(days, crop, alpha, year);
         List<int> lastKillNightPerSpring = LastKillNightPerSpring(days, killTemp);
@@ -109,7 +117,9 @@ public static class StatisticsService
     public static bool HasEnoughColdSprings(List<Day> days, Crop crop)
     {
         if (crop.KillTemp is not double killTemp)
+        {
             return false;
+        }
 
         List<int> lastKillNightPerSpring = LastKillNightPerSpring(days, killTemp);
         return lastKillNightPerSpring.Count >= MinColdSeasons;
@@ -123,7 +133,9 @@ public static class StatisticsService
     public static int NextSpringYear(DateTime today)
     {
         if (today.Month <= SpringEndMonth)
+        {
             return today.Year;
+        }
         return today.Year + 1;
     }
 

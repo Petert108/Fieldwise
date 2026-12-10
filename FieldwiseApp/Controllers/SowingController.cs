@@ -32,14 +32,18 @@ public class SowingController(IWeatherDataService weatherDataService, CropReposi
     {
         Crop? crop = _cropRepository.GetById(cropId);
         if (crop == null)
+        {
             return BadRequest($"Unknown crop id {cropId}.");
+        }
 
         // The form in the html itself blocks invalid values, but the URL can be edited by hand (e.g. ?risk=500 or ?risk=3,5).
         // Checked before fetching the weather, so a bad request doesn't cost an API call.
         // A value that isn't an int would otherwise silently fall back to the default 5 %.
         bool riskUnreadable = ModelState.GetValidationState("risk") == ModelValidationState.Invalid;
         if (riskUnreadable || risk is < StatisticsService.MinRiskPercent or > StatisticsService.MaxRiskPercent)
+        {
             return BadRequest($"Risk must be a whole number from {StatisticsService.MinRiskPercent} to {StatisticsService.MaxRiskPercent} %.");
+        }
 
         // Only fetch complete springs (see LastFinishedSpringEnd for why)
         DateTime endDate = StatisticsService.LastFinishedSpringEnd(DateTime.Today);

@@ -28,14 +28,18 @@ public class CachingWeatherDataService(IWeatherDataService realService, IMemoryC
         // TryGetValue = "is the key there? then give me the value" in one call and then "out" fills in cachedDays
         // everyone gets the SAME list object back, so callers must only read it, never change it.
         if (_cache.TryGetValue(key, out List<Day>? cachedDays) && cachedDays != null)
+        {
             return cachedDays;
+        }
 
         // Not in the cache: ask the real service. A TooManyRequestsException simply passes through to the controller.
         List<Day> days = await _realService.FetchCityHistoricalDataAsync(city, endDate);
 
         // Only remember real data. An empty list means the fetch failed, and next time we want to try again.
         if (days.Count > 0)
+        {
             _cache.Set(key, days, CacheDuration);
+        }
 
         return days;
     }
