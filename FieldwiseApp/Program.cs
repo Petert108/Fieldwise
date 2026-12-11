@@ -9,16 +9,24 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddHttpClient<CitySearchService>();
 builder.Services.AddHttpClient<WeatherDataService>();
 
-// IWeatherDataService is the caching proxy with the real WeatherDataService inside it.
-// Built by hand, because the proxy itself needs an IWeatherDataService and would otherwise get another proxy.
+// Controllers ask for IWeatherDataService.
+// The factory gives them CachingWeatherDataService, with the real weather service and memory cache inside.
 builder.Services.AddMemoryCache();
-builder.Services.AddTransient<IWeatherDataService>(services => new CachingWeatherDataService(
-    services.GetRequiredService<WeatherDataService>(),
-    services.GetRequiredService<IMemoryCache>()));
+
+builder.Services.AddTransient<IWeatherDataService>(CreateCachingWeatherDataService);
+
+static IWeatherDataService CreateCachingWeatherDataService(IServiceProvider services)
+{
+    var realWeatherService = services.GetRequiredService<WeatherDataService>();
+    var memoryCache = services.GetRequiredService<IMemoryCache>();
+
+    return new CachingWeatherDataService(realWeatherService, memoryCache);
+}
 
 // One shared CropRepository for the whole app. ContentRootPath is the FieldwiseApp project folder.
 string cropsFile = Path.Combine(builder.Environment.ContentRootPath, "Data", "crops.json");
 builder.Services.AddSingleton(new CropRepository(cropsFile));
+
 
 var app = builder.Build();
 
