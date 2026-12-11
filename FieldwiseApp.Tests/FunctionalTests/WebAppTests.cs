@@ -120,13 +120,17 @@ public class WebAppTests
     [InlineData("abc")]   // not a number
     [InlineData("0")]     // just below the minimum
     [InlineData("21")]    // just above the maximum
-    public async Task InvalidRisk_IsRejectedWith400(string risk)
+    public async Task InvalidRisk_ShowsMessageOnFrontPage(string risk)
     {
         using FieldwiseAppFactory app = new();
 
         HttpResponseMessage response = await app.CreateClient().GetAsync(AarhusPotatoes + "&risk=" + risk);
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        string html = await response.Content.ReadAsStringAsync();
+
+        // The client follows the redirect, so we should end on the front page with the message in the error box
+        Assert.Equal("/", response.RequestMessage?.RequestUri?.AbsolutePath);
+        Assert.Contains("Risk must be", html);
     }
 
     // Builds a results URL for potatoes with the given coordinates. null leaves that coordinate out of the URL.
@@ -147,24 +151,32 @@ public class WebAppTests
     [InlineData("-91", "10.21076")]     // just below the lowest latitude
     [InlineData("56.15674", "181")]     // just above the highest longitude
     [InlineData("56.15674", "-181")]    // just below the lowest longitude
-    public async Task InvalidCoordinates_AreRejectedWith400(string? latitude, string? longitude)
+    public async Task InvalidCoordinates_ShowMessageOnFrontPage(string? latitude, string? longitude)
     {
         using FieldwiseAppFactory app = new();
 
         HttpResponseMessage response = await app.CreateClient().GetAsync(ResultsUrl(latitude, longitude));
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        string html = await response.Content.ReadAsStringAsync();
+
+        // The client follows the redirect, so we should end on the front page with the message in the error box
+        Assert.Equal("/", response.RequestMessage?.RequestUri?.AbsolutePath);
+        Assert.Contains("latitude from -90 to 90", html);
         Assert.Equal(0, app.FakeWeather.CallCount);   // rejected before asking the weather service
     }
 
     [Fact]
-    public async Task NoCityFieldsAtAll_IsRejectedWith400()
+    public async Task NoCityFieldsAtAll_ShowsMessageOnFrontPage()
     {
         using FieldwiseAppFactory app = new();
 
         HttpResponseMessage response = await app.CreateClient().GetAsync("/Sowing/Results?cropId=1");
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        string html = await response.Content.ReadAsStringAsync();
+
+        // The client follows the redirect, so we should end on the front page with the message in the error box
+        Assert.Equal("/", response.RequestMessage?.RequestUri?.AbsolutePath);
+        Assert.Contains("latitude from -90 to 90", html);
     }
 
     [Theory]
@@ -193,13 +205,17 @@ public class WebAppTests
     }
 
     [Fact]
-    public async Task UnknownCrop_IsRejectedWith400()
+    public async Task UnknownCrop_ShowsMessageOnFrontPage()
     {
         using FieldwiseAppFactory app = new();
 
         HttpResponseMessage response = await app.CreateClient().GetAsync(AarhusPotatoes.Replace("cropId=1", "cropId=999"));
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        string html = await response.Content.ReadAsStringAsync();
+
+        // The client follows the redirect, so we should end on the front page with the message in the error box
+        Assert.Equal("/", response.RequestMessage?.RequestUri?.AbsolutePath);
+        Assert.Contains("Unknown crop id 999", html);
     }
 
     // ---------- Searches that can't be calculated: back to the front page with a message ----------

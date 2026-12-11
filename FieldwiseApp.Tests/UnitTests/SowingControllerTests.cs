@@ -53,11 +53,12 @@ public class SowingControllerTests
     [Theory]
     [InlineData(0)]
     [InlineData(999)]
-    public async Task Results_UnknownCropId_ReturnsBadRequest(int cropId)
+    public async Task Results_UnknownCropId_RedirectsToFrontPageWithMessage(int cropId)
     {
         IActionResult result = await _controller.Results(Aarhus, cropId);
 
-        Assert.IsType<BadRequestObjectResult>(result);
+        Assert.IsType<RedirectToActionResult>(result);
+        Assert.Contains("Unknown crop id", _controller.TempData["SearchError"] as string);
     }
 
     [Fact]
@@ -88,11 +89,12 @@ public class SowingControllerTests
     [Theory]
     [InlineData(0)]    // just below the minimum
     [InlineData(21)]   // just above the maximum
-    public async Task Results_RiskOutsideRange_ReturnsBadRequest(int risk)
+    public async Task Results_RiskOutsideRange_RedirectsToFrontPageWithMessage(int risk)
     {
         IActionResult result = await _controller.Results(Aarhus, PotatoesId, risk);
 
-        Assert.IsType<BadRequestObjectResult>(result);
+        Assert.IsType<RedirectToActionResult>(result);
+        Assert.Contains("Risk must be", _controller.TempData["SearchError"] as string);
     }
 
     [Fact]
@@ -104,7 +106,7 @@ public class SowingControllerTests
     }
 
     [Fact]
-    public async Task Results_RiskNotAWholeNumber_ReturnsBadRequest()
+    public async Task Results_RiskNotAWholeNumber_RedirectsToFrontPageWithMessage()
     {
         // Arrange: this is what model binding does with ?risk=3,5 — it marks "risk" invalid and keeps the default 5
         _controller.ModelState.AddModelError("risk", "The value '3,5' is not valid.");
@@ -113,7 +115,8 @@ public class SowingControllerTests
         IActionResult result = await _controller.Results(Aarhus, PotatoesId, StatisticsService.DefaultRiskPercent);
 
         // Assert
-        Assert.IsType<BadRequestObjectResult>(result);
+        Assert.IsType<RedirectToActionResult>(result);
+        Assert.Contains("Risk must be", _controller.TempData["SearchError"] as string);
     }
 
     // ---------- City coordinates ----------
@@ -121,7 +124,7 @@ public class SowingControllerTests
     [Theory]
     [InlineData("city.Latitude")]
     [InlineData("city.Longitude")]
-    public async Task Results_InvalidCoordinate_ReturnsBadRequestWithoutFetchingWeather(string field)
+    public async Task Results_InvalidCoordinate_RedirectsToFrontPageWithoutFetchingWeather(string field)
     {
         // Arrange: this is what model binding does when a coordinate is missing or out of range (see City)
         _controller.ModelState.AddModelError(field, "Invalid coordinate.");
@@ -130,7 +133,8 @@ public class SowingControllerTests
         IActionResult result = await _controller.Results(Aarhus, PotatoesId);
 
         // Assert
-        Assert.IsType<BadRequestObjectResult>(result);
+        Assert.IsType<RedirectToActionResult>(result);
+        Assert.Contains("latitude from -90 to 90", _controller.TempData["SearchError"] as string);
         Assert.Equal(0, _fakeWeather.CallCount);
     }
 

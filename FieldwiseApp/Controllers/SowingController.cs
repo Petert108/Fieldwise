@@ -26,14 +26,18 @@ public class SowingController(IWeatherDataService weatherDataService, CropReposi
     /// <param name="city">The city picked in the search box (name, country and coordinates).</param>
     /// <param name="cropId">Id of the crop picked on the front page.</param>
     /// <param name="risk">Accepted risk of a killing night after the date, in whole percent (5 = alpha 0.05). Defaults to 5 if left out.</param>
-    /// <returns>The Results page. For an unknown crop, a redirect to the front page with an error message, or BadRequest.</returns>
+    /// <returns>The Results page, or a redirect to the front page with an error message if the input is invalid
+    /// or the date can't be calculated.</returns>
     [HttpGet]
     public async Task<IActionResult> Results([FromQuery(Name = "city")] City city, [FromQuery] int cropId, [FromQuery] int risk = StatisticsService.DefaultRiskPercent)
     {
+        // The three checks below only fail if the URL was edited by hand. Instead of a bare 400 text page
+        // (no layout, no way back), the user is sent to the front page with the message in the red error box.
         Crop? crop = _cropRepository.GetById(cropId);
         if (crop == null)
         {
-            return BadRequest($"Unknown crop id {cropId}.");
+            TempData["SearchError"] = $"Unknown crop id {cropId}. Please pick a crop from the list.";
+            return RedirectToAction("Index", "Home");
         }
 
         // The form in the html itself blocks invalid values, but the URL can be edited by hand (e.g. ?risk=500 or ?risk=3,5).
@@ -42,7 +46,8 @@ public class SowingController(IWeatherDataService weatherDataService, CropReposi
         bool riskUnreadable = ModelState.GetValidationState("risk") == ModelValidationState.Invalid;
         if (riskUnreadable || risk is < StatisticsService.MinRiskPercent or > StatisticsService.MaxRiskPercent)
         {
-            return BadRequest($"Risk must be a whole number from {StatisticsService.MinRiskPercent} to {StatisticsService.MaxRiskPercent} %.");
+            TempData["SearchError"] = $"Risk must be a whole number from {StatisticsService.MinRiskPercent} to {StatisticsService.MaxRiskPercent} %.";
+            return RedirectToAction("Index", "Home");
         }
 
         // Same idea for the city: site.js only sends the form when a city is chosen, but the URL can be edited by hand.
@@ -55,7 +60,9 @@ public class SowingController(IWeatherDataService weatherDataService, CropReposi
                                   || ModelState.GetValidationState("city.Longitude") == ModelValidationState.Invalid;
         if (coordinatesInvalid)
         {
-            return BadRequest("The city must have a latitude from -90 to 90 and a longitude from -180 to 180.");
+            TempData["SearchError"] = "The city must have a latitude from -90 to 90 and a longitude from -180 to 180. " +
+                                      "Please search for the city again.";
+            return RedirectToAction("Index", "Home");
         }
 
         // Only fetch complete springs (see LastFinishedSpringEnd for why)

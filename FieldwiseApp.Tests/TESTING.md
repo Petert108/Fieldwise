@@ -12,7 +12,7 @@ dotnet test --filter "Level=Functional"
 |---|---|---|---|---|
 | Unit | SowingControllerTests, SowingResultTests, StatisticsServiceTests, CachingWeatherDataServiceTests, ApiResponseParserTests, ApiResponseParserServiceTests, CitySearchServiceTests*, WeatherDataServiceTest* | 85 | The statistics (one-sided t-test, kill nights, leap years, risk limits), the controller's input checks and error messages, the caching proxy, JSON parsing, and the error handling of both API services, all with fakes and no internet | ≈ 0.06 s |
 | Integration | CropRepositoryTests, CitySearchServiceTests*, WeatherDataServiceTest*, RealWeatherPipelineTests | 8 | Real Open-Meteo (weather archive and geocoding), the real crops.json file, and the full calculation on 80 years of real Aarhus weather | ≈ 7 s |
-| Functional | WebAppTests | 31 | The whole app over HTTP (WebApplicationFactory): front page, city search, correct sowing date on the results page, crop picker and slider, invalid URLs (risk, crop, missing or impossible coordinates) giving 400, and error messages surviving the redirect (TempData) | ≈ 2 s |
+| Functional | WebAppTests | 31 | The whole app over HTTP (WebApplicationFactory): front page, city search, correct sowing date on the results page, crop picker and slider, invalid URLs (risk, crop, missing or impossible coordinates) sending the user back to the front page with a message, and error messages surviving the redirect (TempData) | ≈ 2 s |
 | Acceptance | Manual (see below) | 5 scenarios | Real users and Danish gardening advice: is the date sensible and is the app understandable? | ≈ 20 min |
 
 \* These classes contain both unit and integration tests, so the label is put on each method instead of the class.
@@ -31,7 +31,7 @@ Total: 124 automated tests. Run times measured with `dotnet test --filter` on a 
 
 **Integration: the real outside world.** These tests check that our code works with things we don't control: Open-Meteo's real JSON format, the network and the crops.json file. They are slow and can fail if Open-Meteo is down or rate-limits us (HTTP 429), which is exactly why they are kept few and separate from the unit tests.
 
-**Functional: black box over HTTP.** `WebApplicationFactory` starts the real app in memory and the tests act like a browser. This tests what unit tests can't: routing, real model binding (`?risk=3,5` really becomes a 400), Razor views, and TempData carrying a message across a redirect with cookies. Only Open-Meteo is replaced with fakes, so the tests are fast and repeatable.
+**Functional: black box over HTTP.** `WebApplicationFactory` starts the real app in memory and the tests act like a browser. This tests what unit tests can't: routing, real model binding (`?risk=3,5` really is rejected), Razor views, and TempData carrying a message across a redirect with cookies. Only Open-Meteo is replaced with fakes, so the tests are fast and repeatable.
 
 **Acceptance: by people.** Whether a sowing date is *sensible* and the page is *understandable* can't be asserted in code; it needs domain knowledge and real users.
 
