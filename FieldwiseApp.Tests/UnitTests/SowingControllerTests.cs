@@ -116,6 +116,24 @@ public class SowingControllerTests
         Assert.IsType<BadRequestObjectResult>(result);
     }
 
+    // ---------- City coordinates ----------
+
+    [Theory]
+    [InlineData("city.Latitude")]
+    [InlineData("city.Longitude")]
+    public async Task Results_InvalidCoordinate_ReturnsBadRequestWithoutFetchingWeather(string field)
+    {
+        // Arrange: this is what model binding does when a coordinate is missing or out of range (see City)
+        _controller.ModelState.AddModelError(field, "Invalid coordinate.");
+
+        // Act
+        IActionResult result = await _controller.Results(Aarhus, PotatoesId);
+
+        // Assert
+        Assert.IsType<BadRequestObjectResult>(result);
+        Assert.Equal(0, _fakeWeather.CallCount);
+    }
+
     [Fact]
     public async Task Results_RiskLeftOut_UsesDefaultOf5Percent()
     {

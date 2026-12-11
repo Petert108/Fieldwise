@@ -28,7 +28,7 @@ public class SowingController(IWeatherDataService weatherDataService, CropReposi
     /// <param name="risk">Accepted risk of a killing night after the date, in whole percent (5 = alpha 0.05). Defaults to 5 if left out.</param>
     /// <returns>The Results page. For an unknown crop, a redirect to the front page with an error message, or BadRequest.</returns>
     [HttpGet]
-    public async Task<IActionResult> Results([FromQuery] City city, [FromQuery] int cropId, [FromQuery] int risk = StatisticsService.DefaultRiskPercent)
+    public async Task<IActionResult> Results([FromQuery(Name = "city")] City city, [FromQuery] int cropId, [FromQuery] int risk = StatisticsService.DefaultRiskPercent)
     {
         Crop? crop = _cropRepository.GetById(cropId);
         if (crop == null)
@@ -43,6 +43,19 @@ public class SowingController(IWeatherDataService weatherDataService, CropReposi
         if (riskUnreadable || risk is < StatisticsService.MinRiskPercent or > StatisticsService.MaxRiskPercent)
         {
             return BadRequest($"Risk must be a whole number from {StatisticsService.MinRiskPercent} to {StatisticsService.MaxRiskPercent} %.");
+        }
+
+        // Same idea for the city: site.js only sends the form when a city is chosen, but the URL can be edited by hand.
+        // [BindRequired] and [Range] on City mark a missing or impossible coordinate as invalid; without this check
+        // a missing coordinate would become 0.0 and we would calculate a date for the wrong place.
+        // Only the coordinates are checked, not ModelState.IsValid, so e.g. an empty country is still allowed.
+        // [FromQuery(Name = "city")] keeps the keys "city.Latitude"/"city.Longitude" even if the URL has no city fields at all
+        // (without it, ASP.NET would then try to bind without the "city." prefix and this check would miss it).
+        bool coordinatesInvalid = ModelState.GetValidationState("city.Latitude") == ModelValidationState.Invalid
+                                  || ModelState.GetValidationState("city.Longitude") == ModelValidationState.Invalid;
+        if (coordinatesInvalid)
+        {
+            return BadRequest("The city must have a latitude from -90 to 90 and a longitude from -180 to 180.");
         }
 
         // Only fetch complete springs (see LastFinishedSpringEnd for why)

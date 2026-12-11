@@ -129,6 +129,69 @@ public class WebAppTests
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    // Builds a results URL for potatoes with the given coordinates. null leaves that coordinate out of the URL.
+    private static string ResultsUrl(string? latitude, string? longitude)
+    {
+        string url = "/Sowing/Results?city.Name=Aarhus&city.Country=Denmark&cropId=1";
+        if (latitude != null) url += "&city.Latitude=" + latitude;
+        if (longitude != null) url += "&city.Longitude=" + longitude;
+        return url;
+    }
+
+    [Theory]
+    [InlineData(null, "10.21076")]      // latitude left out
+    [InlineData("56.15674", null)]      // longitude left out
+    [InlineData(null, null)]            // both left out
+    [InlineData("abc", "10.21076")]     // not a number
+    [InlineData("91", "10.21076")]      // just above the highest latitude
+    [InlineData("-91", "10.21076")]     // just below the lowest latitude
+    [InlineData("56.15674", "181")]     // just above the highest longitude
+    [InlineData("56.15674", "-181")]    // just below the lowest longitude
+    public async Task InvalidCoordinates_AreRejectedWith400(string? latitude, string? longitude)
+    {
+        using FieldwiseAppFactory app = new();
+
+        HttpResponseMessage response = await app.CreateClient().GetAsync(ResultsUrl(latitude, longitude));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(0, app.FakeWeather.CallCount);   // rejected before asking the weather service
+    }
+
+    [Fact]
+    public async Task NoCityFieldsAtAll_IsRejectedWith400()
+    {
+        using FieldwiseAppFactory app = new();
+
+        HttpResponseMessage response = await app.CreateClient().GetAsync("/Sowing/Results?cropId=1");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("90", "180")]     // the highest possible coordinates
+    [InlineData("-90", "-180")]   // the lowest possible coordinates
+    public async Task CoordinatesOnTheLimits_AreAccepted(string latitude, string longitude)
+    {
+        using FieldwiseAppFactory app = new();
+        app.FakeWeather.DaysToReturn = SyntheticWeather.ColdSprings();
+
+        HttpResponseMessage response = await app.CreateClient().GetAsync(ResultsUrl(latitude, longitude));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task CityWithoutCountry_IsStillAccepted()
+    {
+        // Only the coordinates are required, so a place without a country (empty field) still works
+        using FieldwiseAppFactory app = new();
+        app.FakeWeather.DaysToReturn = SyntheticWeather.ColdSprings();
+
+        HttpResponseMessage response = await app.CreateClient().GetAsync(AarhusPotatoes.Replace("Denmark", ""));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
     [Fact]
     public async Task UnknownCrop_IsRejectedWith400()
     {
