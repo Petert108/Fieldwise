@@ -64,7 +64,7 @@ dotnet test FieldwiseApp.Tests/FieldwiseApp.Tests.csproj --filter "Level=Integra
 dotnet test FieldwiseApp.Tests/FieldwiseApp.Tests.csproj --filter "Level=Functional"
 ```
 
-Unit and functional tests use test data and fakes in place of live weather services. Integration tests call Open-Meteo and therefore require internet access; they may be affected by service availability or rate limits. See [FieldwiseApp.Tests/TESTING.md](FieldwiseApp.Tests/TESTING.md) for the test strategy and manual acceptance checklist.
+Unit and functional tests use test data and fakes in place of live weather services. Integration tests call Open-Meteo and therefore require internet access; they may be affected by service availability or rate limits. See [FieldwiseApp.Tests/TESTING.md](FieldwiseApp.Tests/TESTING.md) for the test strategy and an overview of all test levels.
 
 ## Project structure
 
